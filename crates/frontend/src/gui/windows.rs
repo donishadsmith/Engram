@@ -467,7 +467,7 @@ fn rewind_system_option(system_name: &str, ui: &mut Ui, capacity: &mut usize, ad
     select_rewind_capacity(ui, capacity);
 
     if add_space {
-        ui.add_space(8.0);   
+        ui.add_space(8.0);
     }
 }
 
@@ -480,7 +480,6 @@ fn select_rewind_capacity(ui: &mut Ui, value: &mut usize) {
         }
     });
 }
-
 
 pub fn show_destructive_action_popup(egui_ctx: &Context, session: &mut Session, ui_state: &mut UiState) {
     // i think these are mostly, kinda centered? horizontal_centered didnt work

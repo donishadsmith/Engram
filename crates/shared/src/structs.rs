@@ -326,7 +326,7 @@ impl RewindManager {
         while self.buffer.len() >= self.capacity.max(1) {
             self.buffer.pop_front();
         }
-        
+
         self.buffer.push_back((cycles, state));
         self.last_cycle = cycles;
     }

@@ -47,11 +47,31 @@ use crate::components::{
     cpu::{
         cop0::{
             Cop0, Cop0Registers,
-            ExceptionCode::{self, StoreAddressError},
+            ExceptionCode::{self, LoadAddressError, StoreAddressError},
         },
         dissasembler::Dissasembler,
     },
 };
+
+enum Multiple {
+    Two = 2,
+    Four = 4,
+}
+
+#[derive(Copy, Clone)]
+enum AddressAction {
+    Load,
+    Store,
+}
+
+impl AddressAction {
+    fn to_error(self) -> ExceptionCode {
+        match self {
+            AddressAction::Load => ExceptionCode::LoadAddressError,
+            AddressAction::Store => ExceptionCode::StoreAddressError,
+        }
+    }
+}
 
 pub trait SignOps {
     fn sign_extend(self) -> u32;
@@ -380,10 +400,7 @@ impl R3000a {
             return;
         }
 
-        if !executing_address.is_multiple_of(4) {
-            self.cop0.set_bad_address(executing_address);
-            self.exception(ExceptionCode::LoadAddressError);
-
+        if self.bus_address_error(executing_address, Multiple::Four, AddressAction::Load) {
             return;
         };
 
@@ -391,6 +408,17 @@ impl R3000a {
         self.dissasembler = Dissasembler(instruction);
 
         self.execute_instruction(instruction, bus);
+    }
+
+    fn bus_address_error(&mut self, address: u32, multiple: Multiple, action: AddressAction) -> bool {
+        let multiple = multiple as u32;
+        let failed_check = !address.is_multiple_of(multiple);
+        if failed_check {
+            self.cop0.set_bad_address(address);
+            self.exception(action.to_error());
+        }
+
+        failed_check
     }
 
     // 3.3.2 in See mips run (TODO; make sure to cross reference the rustation
@@ -713,10 +741,7 @@ impl R3000a {
 
     fn lh(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         let address = self.create_address(instruction);
-        if !address.is_multiple_of(2) {
-            self.cop0.set_bad_address(address);
-            self.exception(ExceptionCode::LoadAddressError);
-
+        if self.bus_address_error(address, Multiple::Two, AddressAction::Load) {
             return;
         }
 
@@ -728,10 +753,7 @@ impl R3000a {
 
     fn lhu(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         let address = self.create_address(instruction);
-        if !address.is_multiple_of(2) {
-            self.cop0.set_bad_address(address);
-            self.exception(ExceptionCode::LoadAddressError);
-
+        if self.bus_address_error(address, Multiple::Two, AddressAction::Load) {
             return;
         }
 
@@ -746,10 +768,7 @@ impl R3000a {
 
     fn lw(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         let address = self.create_address(instruction);
-        if !address.is_multiple_of(4) {
-            self.cop0.set_bad_address(address);
-            self.exception(ExceptionCode::LoadAddressError);
-
+        if self.bus_address_error(address, Multiple::Four, AddressAction::Load) {
             return;
         }
 
@@ -758,6 +777,13 @@ impl R3000a {
     }
 
     fn lwcz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        let address = self.create_address(instruction);
+        if self.bus_address_error(address, Multiple::Four, AddressAction::Load) {
+            return;
+        }
+
+        // instruction.rt()
+
         todo!()
     }
 
@@ -884,10 +910,7 @@ impl R3000a {
 
     fn sh(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         let address = self.create_address(instruction);
-        if !address.is_multiple_of(2) {
-            self.cop0.set_bad_address(address);
-            self.exception(StoreAddressError);
-
+        if self.bus_address_error(address, Multiple::Two, AddressAction::Store) {
             return;
         }
 
@@ -984,10 +1007,7 @@ impl R3000a {
 
     fn sw(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         let address = self.create_address(instruction);
-        if !address.is_multiple_of(4) {
-            self.cop0.set_bad_address(address);
-            self.exception(ExceptionCode::StoreAddressError);
-
+        if self.bus_address_error(address, Multiple::Four, AddressAction::Store) {
             return;
         }
 
