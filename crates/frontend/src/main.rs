@@ -215,7 +215,9 @@ async fn main() -> Result<(), Error> {
                 }
             }
             EmulatorState::BiosSelection => {
-                // TODO: update for future emu
+                // TODO: update for future emu; will do bios selection frontend stuff probably later when psx can
+                // run all of megaman legends 1 + 2, megaman x 3-6, and tony hawk until then only openbios from the
+                // pcsx-redux project or i just keep open bios as only option forever, think on this
             }
             EmulatorState::SwapDisc => {
                 // Should also be running, something like swapping in disc

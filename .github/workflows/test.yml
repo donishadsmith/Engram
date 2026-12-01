@@ -8,34 +8,26 @@ on:
 
 jobs:
   build:
-    name: Build (${{ matrix.runner }} ${{ matrix.target }})
+    name: Build (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - runner: ubuntu-latest
-            target: ubuntu
-            ext: ''
-          - runner: windows-latest
-            target: windows_x86_64
-            ext: '.exe'
-          - runner: windows-11-arm
-            target: windows_aarch64
-            ext: '.exe'
-          - runner: macos-latest
-            target: macos_arm64
-            ext: ''
-          - runner: macos-15-intel
-            target: macos_x86_64
-            ext: ''
+        runner:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - windows-latest
+          - windows-11-arm
+          - macos-latest
+          - macos-15-intel
     steps:
       - uses: actions/checkout@v6
 
-      - name: Install Libraries (Ubuntu)
-        if: matrix.runner == 'ubuntu-latest'
+      - name: Install Libraries (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo apt update
-          sudo apt install libwayland-dev libasound2-dev libudev-dev pkg-config
+          sudo apt install -y libwayland-dev libasound2-dev libudev-dev pkg-config
 
       - name: Test emulator
         run: cargo test

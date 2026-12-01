@@ -7,7 +7,6 @@ license-file = "LICENSE"
 
 [dependencies]
 egui.workspace = true
-egui-macroquad.workspace = true
 egui_plot.workspace = true
 shared.workspace = true
 serde.workspace = true

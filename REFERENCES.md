@@ -1,4 +1,4 @@
-# Credits
+# References
 
 Emulators, documentation, and guides that Engram relied on during development.
 

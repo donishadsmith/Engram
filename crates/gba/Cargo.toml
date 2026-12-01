@@ -8,7 +8,6 @@ license-file = "LICENSE"
 [dependencies]
 chrono.workspace = true
 egui.workspace = true
-egui-macroquad.workspace = true
 egui_plot.workspace = true
 spin_sleep.workspace = true
 shared.workspace = true

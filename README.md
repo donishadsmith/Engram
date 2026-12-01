@@ -4,6 +4,8 @@
 [![Publish](https://github.com/donishadsmith/Engram/actions/workflows/build.yml/badge.svg)](https://github.com/donishadsmith/Engram/actions/workflows/build.yml)
 ![Platform Support](https://img.shields.io/badge/Platform_Support-Linux%20|%20macOS%20|%20Windows-blue)
 
+[Features](#features) | [Usage](#usage) | [Linux Dependencies](#linux-dependencies) | [Sony Controllers on Windows](#sony-controllers-on-windows) | [File Locations](#file-locations) | [References](#references)
+
 A Game Boy Advance & Game Boy/Game Boy Color emulator.
 
 <table align="center">
@@ -106,7 +108,7 @@ cargo run --release
 - Can download pre-built executables [here](https://github.com/donishadsmith/Engram/releases/latest).
 
 
-### Linux dependencies
+### Linux Dependencies
 Additional dependencies for audio (cpal), rendering/windowing (macroquad) and controllers (gilrs) are required:
 
 ```bash
@@ -120,7 +122,7 @@ dnf install libX11-devel libXi-devel mesa-libGL-devel alsa-lib-devel
 pacman -S pkg-config libx11 libxi mesa-libgl alsa-lib
 ```
 
-### Sony controllers on Window
+### Sony Controllers on Windows
 Inputs work with no additional software, but rumble does not. Use [Ds4 Windows](https://ds4-windows.com/download/) to present the controller as an Xbox 360 controller and leave "Hide DS4 Controller" off.
 
 ## File Locations

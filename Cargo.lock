@@ -748,7 +748,6 @@ dependencies = [
  "lz4_flex",
  "postcard",
  "serde",
- "serde_bytes",
  "serde_json",
  "shared",
  "spin_sleep",
@@ -760,7 +759,6 @@ version = "0.2.28"
 dependencies = [
  "chrono",
  "egui",
- "egui-macroquad",
  "egui_plot",
  "lz4_flex",
  "postcard",
@@ -1806,7 +1804,6 @@ name = "psx"
 version = "0.1.0"
 dependencies = [
  "egui",
- "egui-macroquad",
  "egui_plot",
  "lz4_flex",
  "postcard",

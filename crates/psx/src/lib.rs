@@ -7,3 +7,4 @@
 // **REMEMBER TO REMOVE THE LINT SILENCING IN THE TOML AFTER WIRING THINGS**
 pub mod components;
 pub mod debug;
+pub mod openbios;

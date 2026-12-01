@@ -31,6 +31,14 @@ pub enum Event {
     Cdrom(CdromEvent),
 }
 
+fn gte_index(register_name: &str) -> Option<usize> {
+    register_name
+        .strip_prefix("gte_")?
+        .parse()
+        .ok()
+        .filter(|index| *index < 64)
+}
+
 // the easist way to get things working sooner is probably to copy verbatum most of the gba code for
 // the traits for now then refactor everything around the time i start the fourth emu
 #[derive(Serialize, Deserialize)]
@@ -238,6 +246,8 @@ impl State for Psx {
         data.bus.istat_copy = self.bus.istat_copy;
         data.bus.imask_copy = self.bus.imask_copy;
 
+        data.bus.bios.copy_from_slice(&self.bus.bios[..]);
+
         *self = data;
 
         Ok(())
@@ -302,6 +312,10 @@ impl ScriptTarget for Psx {
     fn read_cpu_register(&self, register_name: String) -> Result<u64, CpuError> {
         let name = register_name.as_str();
 
+        if let Some(index) = gte_index(&register_name) {
+            return Ok(self.cpu.gte.read_register(index) as u64);
+        }
+
         if let Some(alias) = RegisterAlias::from_name(name) {
             return Ok(self.cpu.registers.lua_read_cpu_register(alias) as u64);
         }
@@ -316,6 +330,12 @@ impl ScriptTarget for Psx {
     fn write_cpu_register(&mut self, register_name: String, value: u32) -> Result<(), CpuError> {
         let name = register_name.as_str();
 
+        if let Some(index) = gte_index(&register_name) {
+            self.cpu.gte.write_register(index, value);
+
+            return Ok(());
+        }
+
         if let Some(alias) = RegisterAlias::from_name(name) {
             self.cpu.registers.lua_write_cpu_register(alias, value);
 
@@ -323,9 +343,8 @@ impl ScriptTarget for Psx {
         }
 
         match Cop0Registers::from_name(name) {
-            Some(Cop0Registers::Prid) => Err(CpuError::ReadOnly),
             Some(register) => {
-                self.cpu.cop0.move_to(register, value);
+                self.cpu.cop0.lua_move_to(register, value);
 
                 Ok(())
             }
@@ -385,6 +404,70 @@ impl ScriptTarget for Psx {
             "cop0_cause",
             "cop0_epc",
             "cop0_prid",
+            "gte_0",
+            "gte_1",
+            "gte_2",
+            "gte_3",
+            "gte_4",
+            "gte_5",
+            "gte_6",
+            "gte_7",
+            "gte_8",
+            "gte_9",
+            "gte_10",
+            "gte_11",
+            "gte_12",
+            "gte_13",
+            "gte_14",
+            "gte_15",
+            "gte_16",
+            "gte_17",
+            "gte_18",
+            "gte_19",
+            "gte_20",
+            "gte_21",
+            "gte_22",
+            "gte_23",
+            "gte_24",
+            "gte_25",
+            "gte_26",
+            "gte_27",
+            "gte_28",
+            "gte_29",
+            "gte_30",
+            "gte_31",
+            "gte_32",
+            "gte_33",
+            "gte_34",
+            "gte_35",
+            "gte_36",
+            "gte_37",
+            "gte_38",
+            "gte_39",
+            "gte_40",
+            "gte_41",
+            "gte_42",
+            "gte_43",
+            "gte_44",
+            "gte_45",
+            "gte_46",
+            "gte_47",
+            "gte_48",
+            "gte_49",
+            "gte_50",
+            "gte_51",
+            "gte_52",
+            "gte_53",
+            "gte_54",
+            "gte_55",
+            "gte_56",
+            "gte_57",
+            "gte_58",
+            "gte_59",
+            "gte_60",
+            "gte_61",
+            "gte_62",
+            "gte_63",
         ]
     }
 

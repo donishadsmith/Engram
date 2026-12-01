@@ -14,7 +14,7 @@ All registers are 32bit wide.
   R28        gp       Global pointer (rarely used)
   R29        sp       Stack pointer
   R30        fp(s8)   Frame Pointer, or 9th Static variable, must be saved
-  R31        ra       Return address (used so by JAL,BLTZAL,BGEZAL opcodes)
+  R31        ra       return address (used so by JAL,BLTZAL,BGEZAL opcodes)
   -          pc       Program counter
   -          hi,lo    Multiply/divide results, may be changed by subroutines
 
@@ -36,6 +36,7 @@ https://psx-spx.consoledev.net/cpuspecifications/#cpu-alu-opcodes
 
 pub mod cop0;
 pub mod dissasembler;
+pub mod gte;
 
 use std::mem::take;
 
@@ -47,9 +48,10 @@ use crate::components::{
     cpu::{
         cop0::{
             Cop0, Cop0Registers,
-            ExceptionCode::{self, LoadAddressError, StoreAddressError},
+            ExceptionCode::{self, CoprocessorUnusable, LoadAddressError, StoreAddressError},
         },
         dissasembler::Dissasembler,
+        gte::gte::Gte,
     },
 };
 
@@ -352,6 +354,7 @@ impl Registers {
 pub struct R3000a {
     pub registers: Registers,
     pub cop0: Cop0,
+    pub gte: Gte,
     #[serde(skip)]
     pub breakpoint_manager: BreakpointManager,
     #[serde(skip)]
@@ -363,6 +366,7 @@ impl R3000a {
         Self {
             registers: Registers::new(),
             cop0: Cop0::new(),
+            gte: Gte::new(),
             breakpoint_manager: BreakpointManager::default(),
             dissasembler: Dissasembler::default(),
         }
@@ -419,6 +423,15 @@ impl R3000a {
         }
 
         failed_check
+    }
+
+    fn coprocessor_not_enabled(&mut self, coprocessor: usize) -> bool {
+        let is_set = self.cop0.coprocessor_enabled(coprocessor);
+        if !is_set {
+            self.exception(CoprocessorUnusable);
+        }
+
+        !is_set
     }
 
     // 3.3.2 in See mips run (TODO; make sure to cross reference the rustation
@@ -627,14 +640,17 @@ impl R3000a {
 
     fn cfcz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         match instruction.coprocessor() {
-            0 => bus.dump(format_args!("cfcz using register 0; pc={}", self.registers.current_pc)),
+            0 => bus.dump(format_args!(
+                "cfcz using coprocessor 0; pc={:08X}",
+                self.registers.current_pc
+            )),
             2 => {
-                let rt = instruction.rt();
-                let rd = instruction.rd();
+                if self.coprocessor_not_enabled(2) {
+                    return;
+                }
 
-                todo!();
-
-                //self.registers.write_cpu_register(rt, value);
+                self.registers
+                    .set_load(instruction.rt(), self.gte.read_register(instruction.rd() + 32));
             }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
         }
@@ -648,19 +664,30 @@ impl R3000a {
                 0x10 => self.cop0.return_from_exception(),
                 _ => self.exception(ExceptionCode::ReservedInstruction),
             },
-            2 => todo!(),
+            2 => {
+                if self.coprocessor_not_enabled(2) {
+                    return;
+                }
+
+                self.gte.command(instruction.cofun())
+            }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
         }
     }
 
     fn ctcz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         match instruction.coprocessor() {
-            0 => bus.dump(format_args!("ctcz using register 0; pc={}", self.registers.current_pc)),
+            0 => bus.dump(format_args!(
+                "ctcz using coprocessor 0; pc={:08X}",
+                self.registers.current_pc
+            )),
             2 => {
-                let rt = instruction.rt();
-                let rd = instruction.rd();
+                if self.coprocessor_not_enabled(2) {
+                    return;
+                }
 
-                todo!();
+                self.gte
+                    .write_register(instruction.rd() + 32, self.registers.r[instruction.rt()]);
             }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
         }
@@ -776,15 +803,28 @@ impl R3000a {
             .set_load(instruction.rt(), bus.read::<u32>(address, MemoryAccessor::Cpu));
     }
 
+    // https://github.com/stenzek/duckstation/blob/bb34ef3dac7611c7ba206c0eba28e27086819af2/src/core/cpu_core.cpp#L2189
     fn lwcz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        let coprocessor = instruction.coprocessor();
+        if self.coprocessor_not_enabled(coprocessor) {
+            return;
+        }
+
         let address = self.create_address(instruction);
         if self.bus_address_error(address, Multiple::Four, AddressAction::Load) {
             return;
         }
 
-        // instruction.rt()
+        let word = bus.read::<u32>(address, MemoryAccessor::Cpu);
 
-        todo!()
+        match coprocessor {
+            2 => self.gte.write_register(instruction.rt(), word),
+            _ => {
+                self.exception(ExceptionCode::CoprocessorUnusable);
+
+                return;
+            }
+        };
     }
 
     fn get_value(&self, instruction: MipsInstruction) -> u32 {
@@ -824,7 +864,13 @@ impl R3000a {
                     .set_load(instruction.rt(), self.cop0.move_from(usable_register)),
                 Err(reserved) => self.exception(reserved),
             },
-            2 => todo!(),
+            2 => {
+                if self.coprocessor_not_enabled(2) {
+                    return;
+                }
+
+                todo!();
+            }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
         }
     }
@@ -843,7 +889,13 @@ impl R3000a {
                 Ok(usable_register) => self.cop0.move_to(usable_register, self.registers.r[instruction.rt()]),
                 Err(reserved) => self.exception(reserved),
             },
-            2 => todo!(),
+            2 => {
+                if self.coprocessor_not_enabled(2) {
+                    return;
+                }
+
+                todo!();
+            }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
         }
     }
@@ -1015,7 +1067,26 @@ impl R3000a {
     }
 
     fn swcz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
-        todo!()
+        let coprocessor = instruction.coprocessor();
+        if self.coprocessor_not_enabled(coprocessor) {
+            return;
+        }
+
+        let address = self.create_address(instruction);
+        if self.bus_address_error(address, Multiple::Four, AddressAction::Store) {
+            return;
+        }
+
+        let word = match coprocessor {
+            2 => self.gte.read_register(instruction.rt()),
+            _ => {
+                self.exception(ExceptionCode::CoprocessorUnusable);
+
+                return;
+            }
+        };
+
+        bus.write::<u32>(address, word, MemoryAccessor::Cpu);
     }
 
     /*

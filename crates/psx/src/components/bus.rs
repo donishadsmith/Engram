@@ -14,7 +14,7 @@ use shared::{
     utils::{kilobytes, zero_arr},
 };
 
-use crate::components::psx::Event;
+use crate::{components::psx::Event, openbios::openbios::OPEN_BIOS};
 
 // gonna experiment with generic this time - https://github.com/simias/rustation-ng/blob/main/src/psx.rs
 // https://github.com/kaezrr/starpsx/blob/main/core/src/mem.rs
@@ -128,12 +128,17 @@ pub fn translate_address(address: u32) -> u32 {
     }
 }
 
+fn bios() -> Box<[u8]> {
+    zero_arr(kilobytes(512))
+}
+
 // https://psx-spx.consoledev.net/memorymap/
 // https://psx-spx.consoledev.net/iomap/
 #[derive(Serialize, Deserialize)]
 pub struct Bus {
     pub scheduler: EventScheduler<Event>,
-    bios: Box<[u8]>,
+    #[serde(skip, default = "bios")]
+    pub bios: Box<[u8]>,
     dram: Box<[u8]>,
     scratchpad: Box<[u8]>,
     bcc: u32, //FFFE0130h BCC  BIU/Cache Control
@@ -168,7 +173,7 @@ impl Bus {
 
         Self {
             scheduler,
-            bios: zero_arr(kilobytes(512)),
+            bios: Box::from(&OPEN_BIOS[..]),
             dram: zero_arr(kilobytes(2048)),
             scratchpad: zero_arr(kilobytes(1)),
             bcc: 0,

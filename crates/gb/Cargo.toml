@@ -10,7 +10,6 @@ shared.workspace = true
 chrono.workspace = true
 spin_sleep.workspace = true
 serde.workspace = true
-serde_bytes.workspace = true
 postcard.workspace = true
 lz4_flex.workspace = true
 

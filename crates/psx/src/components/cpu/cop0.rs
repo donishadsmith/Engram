@@ -185,7 +185,23 @@ impl Cop0 {
         }
     }
 
+    pub fn lua_move_to(&mut self, register: Cop0Registers, value: u32) {
+        match register {
+            Cop0Registers::Cause => self.cause = value,
+            Cop0Registers::Prid => self.prid = value,
+            _ => self.move_to(register, value),
+        }
+    }
+
     pub fn set_bad_address(&mut self, address: u32) {
         self.bada = address;
+    }
+
+    pub fn coprocessor_enabled(&self, coprocessor: usize) -> bool {
+        match coprocessor {
+            0 => self.sr.is_set(28),
+            2 => self.sr.is_set(30),
+            _ => false,
+        }
     }
 }
