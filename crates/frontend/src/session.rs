@@ -332,7 +332,7 @@ impl Session {
         Ok(())
     }
 
-    pub fn run(&mut self, clear_inputs: bool) -> Result<EmulatorState, Error> {
+    pub fn run(&mut self, clear_inputs: bool) -> EmulatorState {
         let input_blocked = self.is_input_blocked() || clear_inputs;
         let emulator = self.emulator.as_mut().unwrap();
 

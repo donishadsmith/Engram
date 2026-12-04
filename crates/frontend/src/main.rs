@@ -7,14 +7,13 @@ pub mod session;
 pub mod utils;
 
 use std::{
-    io::Error,
     mem::take,
     time::{Duration, Instant},
 };
 
 use egui_macroquad;
 use macroquad::{miniquad::conf::Platform, prelude::*};
-use shared::{EmulatorState, config::load_config, structs::PendingDialog};
+use shared::{EmulatorId, EmulatorState, config::load_config, structs::PendingDialog};
 use spin_sleep::sleep_until;
 
 use crate::{
@@ -50,7 +49,7 @@ fn conf() -> Conf {
 
 // TODO: moved contents to several files, clean more later
 #[macroquad::main(conf)]
-async fn main() -> Result<(), Error> {
+async fn main() {
     let mut session = Session::new();
     let mut ui_state = UiState::new();
 
@@ -71,7 +70,12 @@ async fn main() -> Result<(), Error> {
         // limiting fixes that
         let fps_limit = Instant::now() + Duration::from_secs_f64(1.0 / 60.0);
 
-        session.save()?;
+        match session.save() {
+            Err(err) => {
+                session.toasts.warning(format!("Could not save: {err}"));
+            }
+            _ => {}
+        };
 
         if is_quit_requested() {
             session.state = EmulatorState::Quit;
@@ -124,25 +128,50 @@ async fn main() -> Result<(), Error> {
                             match return_state {
                                 EmulatorState::SwapDisc => {}
                                 _ => {
+                                    let mut session_error: Option<EmulatorId> = None;
+                                    let mut error_message: Option<String> = None;
                                     match ext.as_str() {
-                                        "gb" | "gbc" => {
-                                            session.set_emulator(gb::GameBoySession::new_session(rom_path.clone())?);
-                                        }
-                                        "gba" => {
-                                            session.set_emulator(gba::GBASession::new_session(rom_path.clone())?);
-                                            session.set_solar_sensor();
-                                        }
+                                        "gb" | "gbc" => match gb::GameBoySession::new_session(rom_path.clone()) {
+                                            Ok(gameboy_session) => session.set_emulator(gameboy_session),
+                                            Err(err) => {
+                                                session_error = Some(EmulatorId::Gb);
+                                                error_message = Some(err.to_string().to_lowercase());
+                                            }
+                                        },
+                                        "gba" => match gba::GBASession::new_session(rom_path.clone()) {
+                                            Ok(gba_session) => {
+                                                session.set_emulator(gba_session);
+                                                session.set_solar_sensor();
+                                            }
+                                            Err(err) => {
+                                                session_error = Some(EmulatorId::Gba);
+                                                error_message = Some(err.to_string().to_lowercase());
+                                            }
+                                        },
                                         _ => {}
                                     }
 
-                                    session.rom_path = Some(rom_path);
-
-                                    if take(&mut session.pause_on_launch) || return_state == EmulatorState::Paused {
+                                    if session_error.is_some() && session.state == EmulatorState::RomSelection {
+                                        session.return_state = Some(return_state);
+                                    } else if take(&mut session.pause_on_launch)
+                                        || return_state == EmulatorState::Paused
+                                    {
                                         session.state = EmulatorState::Paused
                                     } else if matches!(return_state, EmulatorState::Running | EmulatorState::Launch) {
                                         session.set_running();
                                     } else {
                                         session.state = return_state;
+                                    }
+
+                                    if let Some(session_error) = session_error
+                                        && let Some(message) = error_message
+                                    {
+                                        session.toasts.warning(format!(
+                                            "{} session could not start: {message}",
+                                            session_error.to_name()
+                                        ));
+                                    } else {
+                                        session.rom_path = Some(rom_path);
                                     }
                                 }
                             }
@@ -161,8 +190,7 @@ async fn main() -> Result<(), Error> {
                 }
             }
             EmulatorState::Running => {
-                if session
-                    .run(gamepad_update.changed | input_source_changed | take(&mut ui_state.force_clear_inputs))?
+                if session.run(gamepad_update.changed | input_source_changed | take(&mut ui_state.force_clear_inputs))
                     == EmulatorState::Paused
                 {
                     session.set_paused();
@@ -189,16 +217,24 @@ async fn main() -> Result<(), Error> {
                     EmulatorState::Running
                 };
 
-                let _ = session.reset();
-                session.state = state;
-
-                if !take(&mut session.skip_toast) {
-                    session.toasts.success("Emulator reset");
+                match session.reset() {
+                    Err(err) => {
+                        if !take(&mut session.skip_toast) {
+                            session.toasts.warning(format!("Reset has failed: {err}"));
+                        }
+                    }
+                    _ => {
+                        if !take(&mut session.skip_toast) {
+                            session.toasts.success("Emulator reset");
+                        }
+                    }
                 }
+
+                session.state = state;
             }
             EmulatorState::Quit => {
                 session.gif.stop();
-                session.save_configs()?;
+                let _ = session.save_configs();
                 break;
             }
             EmulatorState::Launch => {
@@ -302,6 +338,4 @@ async fn main() -> Result<(), Error> {
 
         next_frame().await;
     }
-
-    Ok(())
 }

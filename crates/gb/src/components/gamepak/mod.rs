@@ -299,6 +299,10 @@ impl GamePak {
         }
 
         let header = Header::new(&rom);
+        if header.checksum != rom[0x014D] {
+            return Err(error_message("Checksum does not match".to_string()));
+        }
+
         let sav_path = system_dir("gb", "saves")?.join(rom_path.with_extension("sav").file_name().unwrap());
         let (ram, rtc_save_state) = Self::read_sav(&sav_path, &header)?;
         let mbc = MbcType::byte_to_struct(rom, ram, rtc_save_state, header.has_rumble);

@@ -16,7 +16,11 @@ use std::{
 use eeprom::{EEPROM_4KBIT, Eeprom};
 use flash::Flash;
 use serde::{Deserialize, Serialize};
-use shared::{config::system_dir, traits::BitOps, utils::kilobytes};
+use shared::{
+    config::system_dir,
+    traits::BitOps,
+    utils::{error_message, kilobytes},
+};
 use sram::Sram;
 
 use crate::components::gamepak::{flash::FlashSize, gpio::Gpio, rtc::Rtc, solar::SolarSensor};
@@ -105,6 +109,19 @@ pub struct GamePak {
 impl GamePak {
     pub fn load(rom_path: PathBuf) -> Result<Self, Error> {
         let rom = read(&rom_path)?;
+        if rom.len() < 0xBD {
+            return Err(error_message("Rom is too small to be a valid ROM".to_string()));
+        }
+
+        let mut checksum: i64 = 0;
+        for byte in rom[0xA0..0xBD].iter() {
+            checksum -= *byte as i64;
+        }
+
+        if ((checksum - 0x19) & 0xFF) as u8 != rom[0xBD] {
+            return Err(error_message("Checksum does not match".to_string()));
+        }
+
         let sav_path = system_dir("gba", "saves")?.join(rom_path.with_extension("sav").file_name().unwrap());
         let mut backup_chip = detect_save_type(&rom).to_enum();
         Self::read_sav(&sav_path, &mut backup_chip)?;

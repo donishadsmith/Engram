@@ -869,7 +869,8 @@ impl R3000a {
                     return;
                 }
 
-                self.registers.set_load(instruction.rt(), self.gte.read_register(instruction.rd()));
+                self.registers
+                    .set_load(instruction.rt(), self.gte.read_register(instruction.rd()));
             }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
         }
@@ -894,7 +895,8 @@ impl R3000a {
                     return;
                 }
 
-                self.gte.write_register(instruction.rd(), self.registers.r[instruction.rt()]);
+                self.gte
+                    .write_register(instruction.rd(), self.registers.r[instruction.rt()]);
             }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
         }

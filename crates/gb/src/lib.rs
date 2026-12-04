@@ -218,7 +218,7 @@ impl FrameLoop for GameBoySession {
 }
 
 impl EmulatorSession for GameBoySession {
-    fn run(&mut self, input: &[bool], volume: u8) -> Result<EmulatorState, Error> {
+    fn run(&mut self, input: &[bool], volume: u8) -> EmulatorState {
         self.frame_ready = false;
         self.gameboy.keypad = input.try_into().unwrap_or([false; 8]);
 
@@ -245,7 +245,7 @@ impl EmulatorSession for GameBoySession {
 
         self.frame_pacer.sleep();
 
-        Ok(state)
+        state
     }
 
     fn pause(&mut self) {
@@ -255,9 +255,9 @@ impl EmulatorSession for GameBoySession {
     }
 
     fn reset(&mut self, rom_path: PathBuf) -> Result<(), Error> {
+        let gamepak = GamePak::load(rom_path)?;
         self.audio = AudioOutput::new();
         self.recorded_audio = Vec::new();
-        let gamepak = GamePak::load(rom_path)?;
         let sample_rate = self.audio.as_ref().map_or(48000, |audio| audio.sample_rate) as f64;
         let apu_sample_period = GB_CLOCK_SPEED / sample_rate;
         self.gameboy = GameBoy::boot(gamepak, apu_sample_period);

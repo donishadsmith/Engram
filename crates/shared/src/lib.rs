@@ -58,9 +58,16 @@ impl EmulatorId {
             EmulatorId::Gb | EmulatorId::Gba => false,
         }
     }
+
+    pub fn to_name(self) -> &'static str {
+        match self {
+            EmulatorId::Gb => "GameBoy",
+            EmulatorId::Gba => "GBA",
+        }
+    }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum EmulatorState {
     Quit,
     Running,
@@ -99,7 +106,7 @@ pub trait EmulatorSession:
 {
     // eventually allow emu to return running or paused based on internal
     // state/conditions
-    fn run(&mut self, input: &[bool], volume: u8) -> Result<EmulatorState, Error>;
+    fn run(&mut self, input: &[bool], volume: u8) -> EmulatorState;
 
     fn save_game(&mut self) -> Result<(), Error> {
         self.emulator_mut().save()

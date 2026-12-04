@@ -241,7 +241,7 @@ impl FrameLoop for GBASession {
 }
 
 impl EmulatorSession for GBASession {
-    fn run(&mut self, input: &[bool], volume: u8) -> Result<EmulatorState, Error> {
+    fn run(&mut self, input: &[bool], volume: u8) -> EmulatorState {
         self.frame_ready = false;
         self.gba.keypad = input.try_into().unwrap_or([false; 10]);
 
@@ -267,7 +267,7 @@ impl EmulatorSession for GBASession {
 
         self.frame_pacer.sleep();
 
-        Ok(state)
+        state
     }
 
     fn pause(&mut self) {
@@ -285,8 +285,8 @@ impl EmulatorSession for GBASession {
     }
 
     fn reset(&mut self, rom_path: PathBuf) -> Result<(), Error> {
-        self.audio = AudioOutput::new();
         let gamepak = GamePak::load(rom_path)?;
+        self.audio = AudioOutput::new();
         let sample_rate = self.audio.as_ref().map_or(48000, |audio| audio.sample_rate);
         let apu_sample_period = GBA_CLOCK_SPEED as f64 / sample_rate as f64;
         self.gba = GBA::boot(gamepak, apu_sample_period);
