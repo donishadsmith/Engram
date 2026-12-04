@@ -107,19 +107,23 @@ pub struct GamePak {
 }
 
 impl GamePak {
-    pub fn load(rom_path: PathBuf) -> Result<Self, Error> {
+    pub fn load(rom_path: PathBuf, validation: bool) -> Result<Self, Error> {
         let rom = read(&rom_path)?;
-        if rom.len() < 0xBD {
-            return Err(error_message("Rom is too small to be a valid ROM".to_string()));
-        }
 
-        let mut checksum: i64 = 0;
-        for byte in rom[0xA0..0xBD].iter() {
-            checksum -= *byte as i64;
-        }
+        // custom test roms are small and dont have valid checksums
+        if validation {
+            if rom.len() < 0xBD {
+                return Err(error_message("Rom is too small to be a valid ROM".to_string()));
+            }
 
-        if ((checksum - 0x19) & 0xFF) as u8 != rom[0xBD] {
-            return Err(error_message("Checksum does not match".to_string()));
+            let mut checksum: i64 = 0;
+            for byte in rom[0xA0..0xBD].iter() {
+                checksum -= *byte as i64;
+            }
+
+            if ((checksum - 0x19) & 0xFF) as u8 != rom[0xBD] {
+                return Err(error_message("Checksum does not match".to_string()));
+            }
         }
 
         let sav_path = system_dir("gba", "saves")?.join(rom_path.with_extension("sav").file_name().unwrap());

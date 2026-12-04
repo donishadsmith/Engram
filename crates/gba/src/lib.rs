@@ -64,7 +64,7 @@ impl GBASession {
         let audio_debugger = AudioDebugger::new();
         let ppu_debugger = PpuDebugger::new();
         let audio = AudioOutput::new();
-        let gamepak = GamePak::load(rom_path)?;
+        let gamepak = GamePak::load(rom_path, true)?;
         let sample_rate = audio.as_ref().map_or(48000, |audio| audio.sample_rate);
         let apu_sample_period = GBA_CLOCK_SPEED as f64 / sample_rate as f64;
         let gba = GBA::boot(gamepak, apu_sample_period);
@@ -285,7 +285,7 @@ impl EmulatorSession for GBASession {
     }
 
     fn reset(&mut self, rom_path: PathBuf) -> Result<(), Error> {
-        let gamepak = GamePak::load(rom_path)?;
+        let gamepak = GamePak::load(rom_path, true)?;
         self.audio = AudioOutput::new();
         let sample_rate = self.audio.as_ref().map_or(48000, |audio| audio.sample_rate);
         let apu_sample_period = GBA_CLOCK_SPEED as f64 / sample_rate as f64;
