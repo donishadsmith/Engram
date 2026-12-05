@@ -34,6 +34,8 @@ https://psx-spx.consoledev.net/cpuspecifications/#cpu-alu-opcodes
   Fixed (36 cycles)  no matter of rs and rt values
 */
 
+// https://github.com/pcsx-redux/nugget/blob/7210b4da5121e82feb2c3c3fee8ae190ff8cf8ee/openbios/kernel/flushcache.s
+
 pub mod cop0;
 pub mod dissasembler;
 pub mod gte;
