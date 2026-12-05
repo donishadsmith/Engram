@@ -298,15 +298,15 @@ impl ScriptTarget for Psx {
     }
 
     fn write_u8(&mut self, address: u32, value: u8) {
-        self.bus.write::<u8>(address, value, MemoryAccessor::Lua);
+        self.bus.poke::<u8>(address, value);
     }
 
     fn write_u16(&mut self, address: u32, value: u16) {
-        self.bus.write::<u16>(address, value, MemoryAccessor::Lua);
+        self.bus.poke::<u16>(address, value);
     }
 
     fn write_u32(&mut self, address: u32, value: u32) {
-        self.bus.write::<u32>(address, value, MemoryAccessor::Lua);
+        self.bus.poke::<u32>(address, value);
     }
 
     fn read_cpu_register(&self, register_name: String) -> Result<u64, CpuError> {

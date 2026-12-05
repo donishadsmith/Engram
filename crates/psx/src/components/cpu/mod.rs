@@ -44,7 +44,7 @@ use serde::{Deserialize, Serialize};
 use shared::{script::MemoryAccessor, structs::BreakpointManager, traits::BitOps};
 
 use crate::components::{
-    bus::Bus,
+    bus::{Bus, BusAccess},
     cpu::{
         cop0::{
             Cop0, Cop0Registers,
@@ -448,6 +448,14 @@ impl R3000a {
         self.registers.next_pc = self.registers.pc.wrapping_add(4);
     }
 
+    fn bus_write<T: BusAccess>(&self, bus: &mut Bus, address: u32, value: T) {
+        if self.cop0.sr.is_set(16) {
+            return;
+        }
+
+        bus.write::<T>(address, value, MemoryAccessor::Cpu);
+    }
+
     pub fn execute_instruction(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         match instruction.primary_opcode() {
             0b0 => match instruction.tertiary_opcode() {
@@ -501,7 +509,7 @@ impl R3000a {
                 0b00100 => self.mtcz(instruction),
                 0b00110 => self.ctcz(instruction, bus),
                 rs if (rs as u8).is_set(4) => self.copz(instruction),
-                _ => self.exception(ExceptionCode::ReservedInstruction),
+                _ => self.exception(ExceptionCode::ReservedInstruction), /* https://github.com/stenzek/duckstation/commit/6e0561bf3b6c9f2fba896a47343cf31d0edf9897 look up bcNt and bcNf branchings */
             },
             0b000010 => self.jump(instruction),
             0b000011 => self.jal(instruction),
@@ -669,6 +677,8 @@ impl R3000a {
                     return;
                 }
 
+                // from coffeepsx, additional cycles should be added here based on the command
+                // self.instruction_cycles += self.gte.execute_opcode(opcode);
                 self.gte.command(instruction.cofun())
             }
             _ => self.exception(ExceptionCode::CoprocessorUnusable),
@@ -959,7 +969,7 @@ impl R3000a {
 
     fn sb(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         let address = self.create_address(instruction);
-        bus.write::<u8>(address, self.registers.r[instruction.rt()] as u8, MemoryAccessor::Cpu);
+        self.bus_write::<u8>(bus, address, self.registers.r[instruction.rt()] as u8);
     }
 
     fn sh(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
@@ -968,7 +978,7 @@ impl R3000a {
             return;
         }
 
-        bus.write::<u16>(address, self.registers.r[instruction.rt()] as u16, MemoryAccessor::Cpu);
+        self.bus_write::<u16>(bus, address, self.registers.r[instruction.rt()] as u16);
     }
 
     fn sll(&mut self, instruction: MipsInstruction) {
@@ -1065,7 +1075,7 @@ impl R3000a {
             return;
         }
 
-        bus.write::<u32>(address, self.registers.r[instruction.rt()], MemoryAccessor::Cpu);
+        self.bus_write::<u32>(bus, address, self.registers.r[instruction.rt()]);
     }
 
     fn swcz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
@@ -1088,7 +1098,7 @@ impl R3000a {
             }
         };
 
-        bus.write::<u32>(address, word, MemoryAccessor::Cpu);
+        self.bus_write::<u32>(bus, address, word);
     }
 
     /*
@@ -1108,7 +1118,7 @@ impl R3000a {
         let value = self.registers.r[instruction.rt()];
         word.clear_bit_range(0..end_index);
 
-        bus.write::<u32>(address & !3, word | (value >> (32 - end_index)), MemoryAccessor::Cpu);
+        self.bus_write::<u32>(bus, address & !3, word | (value >> (32 - end_index)));
     }
 
     fn swr(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
@@ -1118,7 +1128,7 @@ impl R3000a {
         let value = self.registers.r[instruction.rt()];
         word.clear_bit_range(offset..32);
 
-        bus.write::<u32>(address & !3, word | (value << offset), MemoryAccessor::Cpu);
+        self.bus_write::<u32>(bus, address & !3, word | (value << offset));
     }
 
     fn syscall(&mut self) {

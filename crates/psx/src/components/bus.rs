@@ -156,6 +156,8 @@ pub struct Bus {
     pub istat_copy: u32,
     #[serde(skip)]
     pub imask_copy: u32,
+    // https://www.problemkaputt.de/psxspx-exp2-post-registers.htm
+    pub post: u8,
 }
 
 impl Bus {
@@ -183,6 +185,7 @@ impl Bus {
             watchpoint_manager: WatchpointManager::default(),
             imask_copy: 0,
             istat_copy: 0,
+            post: 0,
         }
     }
 
@@ -234,16 +237,8 @@ impl Bus {
         self.determine_cycle_cost(address, T::ACCESS_WIDTH, accessor);
 
         let address = translate_address(address);
-        match address {
-            0x00000000..=0x001FFFFF => T::write_le_bytes(&mut self.dram, address as usize, value),
-            0x1F800000..=0x1F8003FF => T::write_le_bytes(&mut self.scratchpad, (address - 0x1F800000) as usize, value),
-            0x1FC00000..=0x1FC7FFFF if accessor == MemoryAccessor::Lua => {
-                T::write_le_bytes(&mut self.bios, (address - 0x1FC00000) as usize, value)
-            }
-            0x1F801000..=0x1F801FFF => self.write_register::<T>(address, value),
-            0xFFFE0130 => T::write(&mut self.bcc, address, value),
-            _ => {}
-        }
+
+        self.write_value::<T>(address, value, accessor);
 
         self.watchpoint_manager.check_write(
             address,
@@ -252,6 +247,30 @@ impl Bus {
             self.scheduler.current,
             T::ACCESS_WIDTH,
         );
+    }
+
+    fn write_value<T: BusAccess>(&mut self, address: u32, value: T, accessor: MemoryAccessor) {
+        match address {
+            0x00000000..=0x001FFFFF => T::write_le_bytes(&mut self.dram, address as usize, value),
+            0x1F800000..=0x1F8003FF => T::write_le_bytes(&mut self.scratchpad, (address - 0x1F800000) as usize, value),
+            0x1FC00000..=0x1FC7FFFF if accessor == MemoryAccessor::Lua => {
+                T::write_le_bytes(&mut self.bios, (address - 0x1FC00000) as usize, value)
+            }
+            0x1F801000..=0x1F801FFF => self.write_register::<T>(address, value),
+            0x1F802041 => {
+                //eprintln!("write hit");
+                self.post = (value.to_u32() as u8).get_bit_range(0..4)
+            }
+            0xFFFE0130 => T::write(&mut self.bcc, address, value),
+            _ => {}
+        }
+    }
+
+    pub fn poke<T: BusAccess>(&mut self, address: u32, value: T) {
+        let accessor = MemoryAccessor::Lua;
+        let address = translate_address(address);
+
+        self.write_value::<T>(address, value, accessor);
     }
 
     pub fn write_register<T: BusAccess>(&mut self, address: u32, value: T) {
@@ -277,7 +296,9 @@ impl Bus {
     //pub fn notify_fetch(&mut self, address: u32, fetch_source: FetchSource)
     // {}
 
-    pub fn determine_cycle_cost(&mut self, address: u32, width: Width, accessor: MemoryAccessor) {}
+    pub fn determine_cycle_cost(&mut self, address: u32, width: Width, accessor: MemoryAccessor) {
+        self.add_cycles(2); // add two for now
+    }
 
     pub fn add_cycles(&mut self, cycles: u64) {
         self.scheduler.current += cycles;
