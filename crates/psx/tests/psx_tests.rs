@@ -1,4 +1,4 @@
-use psx::{components::{bus::translate_address, psx::Psx}};
+use psx::components::{bus::translate_address, psx::Psx};
 
 #[test]
 fn test_psx_post() {
@@ -10,7 +10,6 @@ fn test_psx_post() {
 
     assert_eq!(psx.bus.post, 0x07)
 }
-
 
 // set PSXTRACE="1" && cargo test test_psx_explore -p psx
 #[test]
@@ -102,12 +101,12 @@ fn test_psx_step() {
     // Current PC=80039364; PC=80039368; Next PC=80039358, Post=7; Instruction: BEQ r2, r0, #FFFFFFF0 (-16) (00010000010000001111111111111100); Number of Steps=1000000 r0 00000000; r2 00000000
     // Current PC=80039364; PC=80039368; Next PC=80039358, Post=7; Instruction: BEQ r2, r0, #FFFFFFF0 (-16) (00010000010000001111111111111100); Number of Steps=2000000   r0 00000000; r2 00000000
     // Current PC=80039364; PC=80039368; Next PC=80039358, Post=7; Instruction: BEQ r2, r0, #FFFFFFF0 (-16) (00010000010000001111111111111100); Number of Steps=5000000   r0 00000000; r2 00000000
-    // 
+    //
     //eprintln!(
     //    "PC={:8X}; Post={}; Instruction={:032b}; Number of Steps={steps}",
     //    psx.cpu.registers.current_pc, psx.bus.post, instruction
     //);
-    
+
     /*
         from https://problemkaputt.de/psx-spx.htm#spucontrolandstatusregister
         1F801DAAh - SPU Control Register (SPUCNT)
@@ -136,14 +135,14 @@ fn test_psx_step() {
         5-0   Current SPU Mode   (same as SPUCNT.Bit5-0, but, applied a bit delayed)
         When switching SPUCNT to DMA-read mode, status bit9 and bit7 aren't set immediately (apparently the SPU is first internally collecting the data in the Fifo, before transferring it).
         Bit11 indicates if data is currently written to the first or second half of the four 1K-byte capture buffers (for CD Audio left/right, and voice 1/3). Note: Bit11 works only if Bit2 and/or Bit3 of Port 1F801DACh are set.
-        The SPUSTAT register should be treated read-only (writing is possible in so far that the written value can be read-back for a short moment, however, thereafter the hardware is overwriting that value).   
+        The SPUSTAT register should be treated read-only (writing is possible in so far that the written value can be read-back for a short moment, however, thereafter the hardware is overwriting that value).
      */
 
-    // After putting a fake value for the spu status register: 
+    // After putting a fake value for the spu status register:
     // Current PC=80039338; PC=8003933C; Next PC=8003932C, Post=7; Instruction: BNE r3, r0, #FFFFFFF0 (-16) (00010100011000001111111111111100); Number of Steps=900004; r2 1F800000;  r0 00000000
-    // Current PC=80039338; PC=8003933C; Next PC=8003932C, Post=7; Instruction: BNE r3, r0, #FFFFFFF0 (-16) (00010100011000001111111111111100); Number of Steps=900009 r2 1F800000;  r0 00000000 r3 00000030; 
-    // Current PC=8003932C; PC=80039330; Next PC=80039334, Post=7; Instruction: LHU r3, #00001DAE r2 (10010100010000110001110110101110); Number of Steps=900011 r2 1F800000;  r0 00000000 r3 00000030; address 1F801DAE; 
-    // Current PC=80039338; PC=8003933C; Next PC=8003932C, Post=7; Instruction: BNE r3, r0, #FFFFFFF0 (-16) (00010100011000001111111111111100); Number of Steps=900014 r2 1F800000;  r0 00000000 r3 00000030; 
+    // Current PC=80039338; PC=8003933C; Next PC=8003932C, Post=7; Instruction: BNE r3, r0, #FFFFFFF0 (-16) (00010100011000001111111111111100); Number of Steps=900009 r2 1F800000;  r0 00000000 r3 00000030;
+    // Current PC=8003932C; PC=80039330; Next PC=80039334, Post=7; Instruction: LHU r3, #00001DAE r2 (10010100010000110001110110101110); Number of Steps=900011 r2 1F800000;  r0 00000000 r3 00000030; address 1F801DAE;
+    // Current PC=80039338; PC=8003933C; Next PC=8003932C, Post=7; Instruction: BNE r3, r0, #FFFFFFF0 (-16) (00010100011000001111111111111100); Number of Steps=900014 r2 1F800000;  r0 00000000 r3 00000030;
 
     eprintln!(
         "Current PC={:8X}; PC={:8X}; Next PC={:8X}, Post={}; Instruction: {dissasembled} ({:032b}); Number of Steps={steps}",

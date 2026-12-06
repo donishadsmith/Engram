@@ -118,10 +118,28 @@ impl Apu {
     pub fn advance_psg(&mut self, timestamp: u64) {
         let elapsed_cycles = timestamp - self.last_psg_update;
         let total = self.psg_prescaler as u64 + elapsed_cycles;
-        let ticks = total / 4;
+        let mut ticks = total / 4;
         self.psg_prescaler = (total % 4) as u8;
 
-        for _ in 0..ticks {
+        let mut first = true;
+
+        // ~ 20+ fps
+        while ticks > 0 {
+            if !first {
+                let no_change_cycles = ((self.psg.until_zero() - 1) as u64).min(ticks);
+                self.psg.skip(no_change_cycles as u16);
+
+                self.psg_output.cycle += no_change_cycles as u32;
+
+                ticks -= no_change_cycles;
+
+                if ticks == 0 {
+                    break;
+                }
+            }
+
+            first = false;
+
             self.psg.tick();
             let mut psg_samples = self.psg.samples();
 
@@ -140,6 +158,7 @@ impl Apu {
             }
 
             self.psg_output.cycle += 1;
+            ticks -= 1;
         }
 
         self.last_psg_update = timestamp;

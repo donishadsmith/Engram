@@ -206,13 +206,15 @@ impl Bus {
         let address = translate_address(address);
         let value = self.read_value::<T>(address, accessor);
 
-        self.watchpoint_manager.check_read(
-            address,
-            accessor,
-            T::to_u32(value),
-            self.scheduler.current,
-            T::ACCESS_WIDTH,
-        );
+        if !self.watchpoint_manager.queue.is_empty() {
+            self.watchpoint_manager.check_read(
+                address,
+                accessor,
+                T::to_u32(value),
+                self.scheduler.current,
+                T::ACCESS_WIDTH,
+            );
+        }
 
         value
     }
@@ -230,7 +232,8 @@ impl Bus {
         match address {
             0x1F801070..0x1F801074 => T::read(self.istat, address),
             0x1F801074..0x1F801078 => T::read(self.imask, address),
-            0x1F801DAE => T::from_u32(0b0000000000111111 as u32), // Just here to get bios running since this is the spu status register
+            0x1F801DAE => T::from_u32(0b0000000000111111 as u32), /* Just here to get bios running since this is the */
+            // spu status register
             _ => T::ZERO,
         }
     }
@@ -242,13 +245,15 @@ impl Bus {
 
         self.write_value::<T>(address, value, accessor);
 
-        self.watchpoint_manager.check_write(
-            address,
-            accessor,
-            T::to_u32(value),
-            self.scheduler.current,
-            T::ACCESS_WIDTH,
-        );
+        if !self.watchpoint_manager.queue.is_empty() {
+            self.watchpoint_manager.check_write(
+                address,
+                accessor,
+                T::to_u32(value),
+                self.scheduler.current,
+                T::ACCESS_WIDTH,
+            );
+        }
     }
 
     fn write_value<T: BusAccess>(&mut self, address: u32, value: T, accessor: MemoryAccessor) {

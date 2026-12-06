@@ -148,6 +148,10 @@ impl GBA {
                     break;
                 }
 
+                if let Some(lap_cycles) = self.cpu.idle_lap_cycles {
+                    self.skip_idle_laps(lap_cycles);
+                }
+
                 self.check_interrupts();
             }
         }
@@ -157,8 +161,20 @@ impl GBA {
         self.check_interrupts();
     }
 
+    fn skip_idle_laps(&mut self, lap_cycles: u64) {
+        let current = self.bus.scheduler.current;
+        let next = self.bus.scheduler.next();
+
+        if next != u64::MAX && next > current {
+            let laps = (next - current - 1) / lap_cycles;
+            self.bus.scheduler.current += laps * lap_cycles;
+        }
+    }
+
     fn handle_events(&mut self) {
         while let Some((deadline, event)) = self.bus.scheduler.pop() {
+            self.bus.activity += 1;
+
             match event {
                 Event::Hblank | Event::HblankEnd | Event::ApuSample | Event::ApuSequencer => {
                     match event {
@@ -357,6 +373,8 @@ impl State for GBA {
 
         data.bus.ppu.debugger_snapshot();
 
+        data.bus.ppu.skip_render = self.bus.ppu.skip_render;
+
         data.bus.apu.psg_mute = self.bus.apu.psg_mute;
         data.bus.apu.fifo_a.mute = self.bus.apu.fifo_a.mute;
         data.bus.apu.fifo_b.mute = self.bus.apu.fifo_b.mute;
@@ -509,6 +527,8 @@ impl ScriptTarget for GBA {
     }
 
     fn write_domain(&mut self, domain: &str, offset: usize, value: u8) -> Result<(), DomainError> {
+        self.bus.activity += 1;
+
         let region: &mut [u8] = match domain {
             "rom" => &mut *self.bus.gamepak.rom,
             "vram" => &mut *self.bus.ppu.vram,

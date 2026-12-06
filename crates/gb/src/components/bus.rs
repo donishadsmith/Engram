@@ -176,13 +176,15 @@ impl Bus {
             }
         };
 
-        self.watchpoint_manager.check_read(
-            address as u32,
-            MemoryAccessor::Dma,
-            value as u32,
-            self.t_cycles,
-            Width::Byte,
-        );
+        if !self.watchpoint_manager.queue.is_empty() {
+            self.watchpoint_manager.check_read(
+                address as u32,
+                MemoryAccessor::Dma,
+                value as u32,
+                self.t_cycles,
+                Width::Byte,
+            );
+        }
 
         value
     }
@@ -200,13 +202,16 @@ impl Bus {
 
         let byte = self.oam_dma_read(self.oam_dma.source_address + self.oam_dma.offset);
         let destination = 0xFE00 + self.oam_dma.offset;
-        self.watchpoint_manager.check_write(
-            destination as u32,
-            MemoryAccessor::Dma,
-            byte as u32,
-            self.t_cycles,
-            Width::Byte,
-        );
+
+        if !self.watchpoint_manager.queue.is_empty() {
+            self.watchpoint_manager.check_write(
+                destination as u32,
+                MemoryAccessor::Dma,
+                byte as u32,
+                self.t_cycles,
+                Width::Byte,
+            );
+        }
         self.ppu.oam[self.oam_dma.offset as usize] = byte;
         self.oam_dma.offset += 1;
 
@@ -253,13 +258,17 @@ impl Bus {
 
             let byte = self.read(self.vram_dma.source_address.wrapping_add(i as u16), MemoryAccessor::Dma);
             let destination_address = 0x8000 + (self.vram_dma.offset + i) as u16;
-            self.watchpoint_manager.check_write(
-                destination_address as u32,
-                MemoryAccessor::Dma,
-                byte as u32,
-                self.t_cycles,
-                Width::Byte,
-            );
+
+            if !self.watchpoint_manager.queue.is_empty() {
+                self.watchpoint_manager.check_write(
+                    destination_address as u32,
+                    MemoryAccessor::Dma,
+                    byte as u32,
+                    self.t_cycles,
+                    Width::Byte,
+                );
+            }
+
             self.ppu.vram.write(destination_address, byte);
         }
 
@@ -281,13 +290,17 @@ impl Bus {
 
             let byte = self.read(self.vram_dma.source_address.wrapping_add(i as u16), MemoryAccessor::Dma);
             let destination_address = 0x8000 + (self.vram_dma.offset + i) as u16;
-            self.watchpoint_manager.check_write(
-                destination_address as u32,
-                MemoryAccessor::Dma,
-                byte as u32,
-                self.t_cycles,
-                Width::Byte,
-            );
+
+            if !self.watchpoint_manager.queue.is_empty() {
+                self.watchpoint_manager.check_write(
+                    destination_address as u32,
+                    MemoryAccessor::Dma,
+                    byte as u32,
+                    self.t_cycles,
+                    Width::Byte,
+                );
+            }
+
             self.ppu.vram.write(destination_address, byte);
         }
 
@@ -336,8 +349,10 @@ impl AddressBus for Bus {
             _ => 0xFF,
         };
 
-        self.watchpoint_manager
-            .check_read(address as u32, accessor, value as u32, self.t_cycles, Width::Byte);
+        if !self.watchpoint_manager.queue.is_empty() {
+            self.watchpoint_manager
+                .check_read(address as u32, accessor, value as u32, self.t_cycles, Width::Byte);
+        }
 
         value
     }
@@ -347,8 +362,10 @@ impl AddressBus for Bus {
             return;
         }
 
-        self.watchpoint_manager
-            .check_write(address as u32, accessor, value as u32, self.t_cycles, Width::Byte);
+        if !self.watchpoint_manager.queue.is_empty() {
+            self.watchpoint_manager
+                .check_write(address as u32, accessor, value as u32, self.t_cycles, Width::Byte);
+        }
 
         match address {
             0x0000..=0x7FFF | 0xA000..=0xBFFF => self.gamepak.mbc.write(address, value),

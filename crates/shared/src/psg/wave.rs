@@ -41,7 +41,7 @@ pub struct WaveChannel {
     pub length: Length,
     volume: CoarseVolume,
     frequency_period: u16,
-    frequency_timer: u16,
+    pub frequency_timer: u16,
     position: u8,
     emulator_id: EmulatorId,
     dimension: u8,

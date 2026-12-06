@@ -218,6 +218,9 @@ pub struct Ppu {
     pub bg_debug_info: [BgDebugInfo; 4],
     #[serde(skip)]
     pub debugger_active: bool,
+    #[serde(skip)]
+    // ~100 + fps
+    pub skip_render: bool,
 }
 
 impl Ppu {
@@ -267,6 +270,7 @@ impl Ppu {
             transparant_background: false,
             bg_debug_info: from_fn(|_| BgDebugInfo::new()),
             debugger_active: false,
+            skip_render: false,
         }
     }
 
@@ -354,6 +358,13 @@ impl Ppu {
         if self.vcount as usize % (self.mosaic.get_bit_range(4..8) as usize + 1) == 0 {
             self.bg2_affine_state.mosaic_reference = self.bg2_affine_state.internal_reference;
             self.bg3_affine_state.mosaic_reference = self.bg3_affine_state.internal_reference;
+        }
+
+        if self.skip_render {
+            self.bg2_affine_state.increment_internal_reference(bg2_matrix);
+            self.bg3_affine_state.increment_internal_reference(bg3_matrix);
+
+            return;
         }
 
         if self.dispcnt.is_set(7) {
@@ -1055,7 +1066,9 @@ impl Ppu {
 
         if self.vcount == 160 {
             self.frame_ready = true;
-            self.frontend.swap(&mut self.frame);
+            if !self.skip_render {
+                self.frontend.swap(&mut self.frame);
+            }
             self.set_interrupt(DispstatBit::VblankInterrupt, interrupt_flag);
 
             self.debugger_update();

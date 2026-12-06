@@ -81,6 +81,21 @@ impl PsgChannel {
         }
     }
 
+    pub fn until_zero(&self) -> u32 {
+        (self.channel1.frequency_timer as u32)
+            .min(self.channel2.frequency_timer as u32)
+            .min(self.channel3.frequency_timer as u32)
+            .min(self.channel4.frequency_timer)
+            .max(1)
+    }
+
+    pub fn skip(&mut self, cycles: u16) {
+        self.channel1.frequency_timer -= cycles;
+        self.channel2.frequency_timer -= cycles;
+        self.channel3.frequency_timer -= cycles;
+        self.channel4.frequency_timer -= cycles as u32;
+    }
+
     pub fn tick(&mut self) {
         self.channel1.tick();
         self.channel2.tick();

@@ -1,5 +1,6 @@
-use crate::components::cpu::{MipsInstruction, Registers, SignOps};
 use shared::traits::BitOps;
+
+use crate::components::cpu::{MipsInstruction, Registers, SignOps};
 
 pub struct Dissasembler(pub MipsInstruction);
 
@@ -54,29 +55,17 @@ impl Dissasembler {
             0b001000 => format!("ADDI r{rt}, r{rs}, #{sign_extended_immediate:08X}"),
             0b001001 => format!("ADDIU r{rt}, r{rs}, #{sign_extended_immediate:08X}"),
             0b001100 => format!("ANDI r{rt}, r{rs}, #{immediate:08X}"),
-            0b000100 => format!(
-                "BEQ r{rs}, r{rt}, #{branch_offset:08X} ({})",
-                branch_offset as i32
-            ),
+            0b000100 => format!("BEQ r{rs}, r{rt}, #{branch_offset:08X} ({})", branch_offset as i32),
             0b000001 => match self.0.secondary_opcode() {
                 0b00001 => format!("BGEZ r{rs}, #{branch_offset:08X} ({})", branch_offset as i32),
-                0b10001 => format!(
-                    "BGEZAL r{rs}, #{branch_offset:08X} ({})",
-                    branch_offset as i32
-                ),
+                0b10001 => format!("BGEZAL r{rs}, #{branch_offset:08X} ({})", branch_offset as i32),
                 0b0 => format!("BLTZ r{rs}, #{branch_offset:08X} ({})", branch_offset as i32),
-                0b10000 => format!(
-                    "BLTZAL r{rs}, #{branch_offset:08X} ({})",
-                    branch_offset as i32
-                ),
+                0b10000 => format!("BLTZAL r{rs}, #{branch_offset:08X} ({})", branch_offset as i32),
                 _ => "RESERVED".to_string(),
             },
             0b000111 => format!("BGTZ r{rs}, #{branch_offset:08X} ({})", branch_offset as i32),
             0b000110 => format!("BLEZ r{rs}, #{branch_offset:08X} ({})", branch_offset as i32),
-            0b000101 => format!(
-                "BNE r{rs}, r{rt}, #{branch_offset:08X} ({})",
-                branch_offset as i32
-            ),
+            0b000101 => format!("BNE r{rs}, r{rt}, #{branch_offset:08X} ({})", branch_offset as i32),
             0b010000..=0b010011 => match rs {
                 0 => format!("MFC{coprocessor} r{rt}, r{rd}"),
                 0b00010 => format!("CFC{coprocessor} r{rt}, r{rd}"),

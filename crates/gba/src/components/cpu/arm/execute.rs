@@ -484,7 +484,7 @@ fn single_data_transfer(
             let value = if transfer_size == BitSize::Byte {
                 bus.read_u8(start_address, AccessType::Nonsequential) as u32
             } else {
-                let word = bus.read_u32(start_address, AccessType::Nonsequential);
+                let word = bus.read_u32_fast(start_address, AccessType::Nonsequential);
                 // Page a1-8 & A2-38, A2-40 regarding unaligned addreses on load
                 // of architecture manual, < Armv6 (arm7tdmi is armv4) rotated
                 // data
@@ -603,7 +603,7 @@ fn block_data_transfer(
 
         match transfer_action {
             TransferAction::Load => {
-                let word = bus.read_u32(
+                let word = bus.read_u32_fast(
                     start_address,
                     if is_first_access {
                         AccessType::Nonsequential
@@ -659,7 +659,7 @@ fn single_data_swap(bus: &mut Bus, registers: &mut Registers, rn: u8, rd: u8, rm
             word
         }
         BitSize::Word => {
-            let word = bus.read_u32(swap_address, AccessType::Nonsequential) as u32;
+            let word = bus.read_u32_fast(swap_address, AccessType::Nonsequential) as u32;
             let misalignment_bits = swap_address.get_bit_range(0..2) * 8;
             let word = word.rotate_right(misalignment_bits);
             bus.write_u32(swap_address, registers.r[rm as usize], AccessType::Sequential);
@@ -736,12 +736,12 @@ fn halfword_data_transfer(
                 */
                 TransferKind::UnsignedHalfword => {
                     let misaligned_bit = start_address.get_bit(0);
-                    let word = bus.read_u16(start_address, AccessType::Nonsequential) as u32;
+                    let word = bus.read_u16_fast(start_address, AccessType::Nonsequential) as u32;
 
                     word.rotate_right(8 * misaligned_bit)
                 }
                 TransferKind::SignedHalfword => {
-                    let mut word = bus.read_u16(start_address, AccessType::Nonsequential) as u32;
+                    let mut word = bus.read_u16_fast(start_address, AccessType::Nonsequential) as u32;
 
                     if word.is_set(15) {
                         word.set_bit_range(16..32);

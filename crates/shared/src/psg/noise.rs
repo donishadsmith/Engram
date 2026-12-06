@@ -41,7 +41,7 @@ pub struct NoiseChannel {
     pub envelope: Envelope,
     clock_shift: u8,
     clock_divider: u8,
-    frequency_timer: u32,
+    pub frequency_timer: u32,
     lfsr: LFSR,
 }
 

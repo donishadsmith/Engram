@@ -64,12 +64,30 @@ impl Apu {
         }
     }
 
-    pub fn tick(&mut self, t_cycles: u32, cycles_per_sample: f64, increase_apu_div_counter: bool) {
+    pub fn tick(&mut self, mut t_cycles: u32, cycles_per_sample: f64, increase_apu_div_counter: bool) {
         if increase_apu_div_counter {
             self.psg.sequencer();
         };
 
-        for _ in 0..t_cycles {
+        let mut first = true;
+        while t_cycles > 0 {
+            if !first {
+                let until_sample = ((cycles_per_sample - self.sample_counter).ceil() as u32).max(1);
+                let no_change_cycles = (self.psg.until_zero() - 1).min(until_sample - 1).min(t_cycles);
+                self.psg.skip(no_change_cycles as u16);
+
+                self.psg_output.cycle += no_change_cycles as u32;
+                self.sample_counter += no_change_cycles as f64;
+
+                t_cycles -= no_change_cycles;
+
+                if t_cycles == 0 {
+                    break;
+                }
+            }
+
+            first = false;
+
             self.psg.tick();
             let samples = self.psg.samples();
 
@@ -81,12 +99,14 @@ impl Apu {
             }
 
             self.psg_output.cycle += 1;
-
             self.sample_counter += 1.0;
+
             if self.sample_counter >= cycles_per_sample {
                 self.sample_counter -= cycles_per_sample;
                 self.psg_output.read_samples(&mut self.sample_buffer);
             }
+
+            t_cycles -= 1;
         }
     }
 

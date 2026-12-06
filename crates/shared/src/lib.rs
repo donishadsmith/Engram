@@ -290,11 +290,15 @@ pub trait FrameLoop: Audio {
             }
         } else {
             let start = Instant::now();
-            for _ in 0..(self.speed() as u8) {
+            for frame in 0..(self.speed() as u8) {
+                self.set_frame_skip(frame != 0);
+
                 if !self.run_frame(volume) || start.elapsed() >= self.frame_pacer_ref().frame_period {
                     break;
                 }
             }
+
+            self.set_frame_skip(true);
 
             let mut frames = 0;
             while frames < MAX_FRAMES_PER_CALL - 1
@@ -303,8 +307,12 @@ pub trait FrameLoop: Audio {
             {
                 frames += 1;
             }
+
+            self.set_frame_skip(false);
         }
     }
+
+    fn set_frame_skip(&mut self, _skip: bool) {}
 }
 
 pub trait RewindControl: EmulatorCore {

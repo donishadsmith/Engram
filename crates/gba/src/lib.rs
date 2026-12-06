@@ -153,11 +153,10 @@ impl FrameTracking for GBASession {
     }
 }
 
-// of course emerald maxes at 220 :/, hamtaro maxes at 340 ish so speed
-// limit will be set to 5 even though gb technically can go faser,
-// breakpoint just docks 20 fps due to the hashmap key check (before adding
-// range check), refine later since it works now with very minimal changes
-// anyway
+// can reach 300 in emerald for arm cortex a76, can reach ful 10x for
+// amd ryzen 9 hx and amd ryzen 7 8840u (+ other game)
+// tony hawk continues to be cooked and gets 450 on ryzen 9 when not low power
+// and 300 when on low power mode
 impl FramePacing for GBASession {
     fn frame_pacer_ref(&self) -> &FramePacer {
         &self.frame_pacer
@@ -237,6 +236,10 @@ impl FrameLoop for GBASession {
                 return true;
             }
         }
+    }
+
+    fn set_frame_skip(&mut self, skip: bool) {
+        self.gba.bus.ppu.skip_render = skip && self.active_debug.is_none();
     }
 }
 
@@ -447,6 +450,8 @@ impl DebugInterface for GBASession {
 
 impl SolarSensor for GBASession {
     fn set_level(&mut self, solar_level: u8) {
+        self.gba.bus.activity += 1;
+
         if let Some(solar_sensor) = self.gba.bus.gamepak.gpio.solar_sensor.as_mut() {
             solar_sensor.set_level(solar_level);
         }

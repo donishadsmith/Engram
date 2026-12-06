@@ -239,7 +239,7 @@ pub enum SideEffect {
     Swi(u32),
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
 pub struct Registers {
     pub r: [u32; 16],
     pub banked_high_registers: [[u32; 5]; 2],
@@ -484,6 +484,18 @@ fn decode(opcode: FetchedInstruction) -> DecodedArm {
     }
 }
 
+// reminder to self: idle = branch that pretty much does nothing
+// changed (the same registers, no bus write, no read that result in changes like eeprom,
+// and no scheduler event in between)
+#[derive(Default)]
+struct IdleLoopProbe {
+    source_address: u32,
+    target_address: u32,
+    activity: u64,
+    cycle: u64,
+    registers: Option<Registers>,
+}
+
 #[derive(Deserialize, Serialize)]
 pub struct Arm7tdmi {
     pub registers: Registers,
@@ -497,6 +509,11 @@ pub struct Arm7tdmi {
     pub breakpoint_manager: BreakpointManager,
     #[serde(skip)]
     pub instruction_executed: bool,
+    #[serde(skip)]
+    idle_loop_probe: IdleLoopProbe,
+    #[serde(skip)]
+    // rest of fps for 10 x
+    pub idle_lap_cycles: Option<u64>,
 }
 
 impl Arm7tdmi {
@@ -511,7 +528,34 @@ impl Arm7tdmi {
             entered_idle_loop: false,
             breakpoint_manager: BreakpointManager::default(),
             instruction_executed: false,
+            idle_loop_probe: IdleLoopProbe::default(),
+            idle_lap_cycles: None,
         }
+    }
+
+    fn probe_idle_loop(&mut self, source_address: u32, target_address: u32, bus: &Bus) {
+        if target_address > source_address {
+            return;
+        }
+
+        let probe = &mut self.idle_loop_probe;
+        if probe.source_address == source_address
+            && probe.target_address == target_address
+            && probe.activity == bus.activity
+        {
+            if probe.registers.as_ref() == Some(&self.registers) {
+                self.idle_lap_cycles = Some(bus.scheduler.current - probe.cycle);
+            } else {
+                probe.registers = Some(self.registers.clone());
+            }
+        } else {
+            probe.source_address = source_address;
+            probe.target_address = target_address;
+            probe.registers = None;
+        }
+
+        probe.activity = bus.activity;
+        probe.cycle = bus.scheduler.current;
     }
 
     // https://github.com/Warpten/CowBite/blob/master/GBA.cpp#L70
@@ -538,6 +582,7 @@ impl Arm7tdmi {
 
         self.branched = false;
         self.entered_idle_loop = false;
+        self.idle_lap_cycles = None;
 
         let decoded_instruction = self.advance_pipeline(bus);
 
@@ -573,6 +618,7 @@ impl Arm7tdmi {
         if let Some(request) = side_effect {
             match request {
                 SideEffect::Swi(function) => {
+                    bus.activity += 1;
                     bus.idle(45);
                     handle_swi(function, self, bus);
                     bus.last_bios_fetch = 0xE3A02004;
@@ -582,6 +628,7 @@ impl Arm7tdmi {
                         self.handle_irq_return(bus);
                     } else {
                         self.entered_idle_loop = address == executing_address;
+                        self.probe_idle_loop(executing_address, address, bus);
                         self.branch_to(address)
                     }
                 }
@@ -607,8 +654,8 @@ impl Arm7tdmi {
         let access = self.next_fetch_access;
         self.next_fetch_access = AccessType::Sequential;
         let new_fetch = match self.registers.state() {
-            ProcessorState::Arm => FetchedInstruction::Arm(bus.read_u32(self.registers.r[15], access)),
-            ProcessorState::Thumb => FetchedInstruction::Thumb(bus.read_u16(self.registers.r[15], access)),
+            ProcessorState::Arm => FetchedInstruction::Arm(bus.read_u32_fast(self.registers.r[15], access)),
+            ProcessorState::Thumb => FetchedInstruction::Thumb(bus.read_u16_fast(self.registers.r[15], access)),
         };
 
         bus.last_instruction_read = match new_fetch {

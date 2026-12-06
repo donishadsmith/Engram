@@ -101,7 +101,7 @@ pub struct PulseChannel {
     pub enabled: bool,
     duty: DutyCycle,
     duty_position: u8,
-    frequency_timer: u16,
+    pub frequency_timer: u16,
     pub length: Length,
     frequency_period: u16,
     pub envelope: Envelope,

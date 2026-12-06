@@ -139,6 +139,8 @@ pub struct Bus {
     pub watchpoint_manager: WatchpointManager,
     #[serde(skip, default = "cpu_accessor")]
     accessor: MemoryAccessor,
+    #[serde(skip)]
+    pub activity: u64,
 }
 
 impl Bus {
@@ -185,6 +187,7 @@ impl Bus {
             interrupt_master_enable_copy: 0,
             watchpoint_manager: WatchpointManager::default(),
             accessor: MemoryAccessor::Cpu,
+            activity: 0,
         }
     }
 
@@ -269,7 +272,7 @@ impl Bus {
         };
 
         // just gonna spam this everwhere instead of actually fixing it
-        if access_type != AccessType::Lua {
+        if !self.watchpoint_manager.queue.is_empty() && access_type != AccessType::Lua {
             self.watchpoint_manager.check_read(
                 address,
                 self.accessor,
@@ -283,9 +286,10 @@ impl Bus {
     }
 
     pub fn write_u8(&mut self, address: u32, value: u8, access_type: AccessType) {
+        self.activity += 1;
         self.cost(address, 8, access_type);
 
-        if access_type != AccessType::Lua {
+        if !self.watchpoint_manager.queue.is_empty() && access_type != AccessType::Lua {
             self.watchpoint_manager.check_write(
                 address,
                 self.accessor,
@@ -372,6 +376,40 @@ impl Bus {
         }
     }
 
+    // ~ +20 fps
+    #[inline]
+    pub fn read_u16_fast(&mut self, address: u32, access_type: AccessType) -> u16 {
+        if self.watchpoint_manager.queue.is_empty() {
+            match address >> 24 {
+                0x08..=0x0C if !(0x080000C0..0x080000D0).contains(&address) => {
+                    let index = (address & 0x01FFFFFE) as usize;
+
+                    if let Some(bytes) = self.gamepak.rom.get(index..index + 2) {
+                        let value = u16::from_le_bytes([bytes[0], bytes[1]]);
+                        self.cost(address, 16, access_type);
+
+                        return value;
+                    }
+                }
+                0x03 => {
+                    let index = Bus::iwram_index(address & !1);
+                    self.cost(address, 16, access_type);
+
+                    return u16::from_le_bytes([self.iwram[index], self.iwram[index + 1]]);
+                }
+                0x02 => {
+                    let index = Bus::ewram_index(address & !1);
+                    self.cost(address, 16, access_type);
+
+                    return u16::from_le_bytes([self.ewram[index], self.ewram[index + 1]]);
+                }
+                _ => {}
+            }
+        }
+
+        self.read_u16(address, access_type)
+    }
+
     pub fn read_u16(&mut self, mut address: u32, access_type: AccessType) -> u16 {
         self.cost(address, 16, access_type);
 
@@ -408,7 +446,7 @@ impl Bus {
             }
         };
 
-        if access_type != AccessType::Lua {
+        if !self.watchpoint_manager.queue.is_empty() && access_type != AccessType::Lua {
             self.watchpoint_manager.check_read(
                 if matches!(address >> 24, 0x0E | 0x0F) {
                     address
@@ -426,9 +464,10 @@ impl Bus {
     }
 
     pub fn write_u16(&mut self, mut address: u32, value: u16, access_type: AccessType) {
+        self.activity += 1;
         self.cost(address, 16, access_type);
 
-        if access_type != AccessType::Lua {
+        if !self.watchpoint_manager.queue.is_empty() && access_type != AccessType::Lua {
             self.watchpoint_manager.check_write(
                 if matches!(address >> 24, 0x0E | 0x0F) {
                     address
@@ -504,6 +543,49 @@ impl Bus {
         }
     }
 
+    #[inline]
+    pub fn read_u32_fast(&mut self, address: u32, access_type: AccessType) -> u32 {
+        if self.watchpoint_manager.queue.is_empty() {
+            match address >> 24 {
+                0x08..=0x0C if !(0x080000C0..0x080000D0).contains(&address) => {
+                    let index = (address & 0x01FFFFFC) as usize;
+
+                    if let Some(bytes) = self.gamepak.rom.get(index..index + 4) {
+                        let value = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                        self.cost(address, 32, access_type);
+
+                        return value;
+                    }
+                }
+                0x03 => {
+                    let index = Bus::iwram_index(address & !3);
+                    self.cost(address, 32, access_type);
+
+                    return u32::from_le_bytes([
+                        self.iwram[index],
+                        self.iwram[index + 1],
+                        self.iwram[index + 2],
+                        self.iwram[index + 3],
+                    ]);
+                }
+                0x02 => {
+                    let index = Bus::ewram_index(address & !3);
+                    self.cost(address, 32, access_type);
+
+                    return u32::from_le_bytes([
+                        self.ewram[index],
+                        self.ewram[index + 1],
+                        self.ewram[index + 2],
+                        self.ewram[index + 3],
+                    ]);
+                }
+                _ => {}
+            }
+        }
+
+        self.read_u32(address, access_type)
+    }
+
     pub fn read_u32(&mut self, mut address: u32, access_type: AccessType) -> u32 {
         self.cost(address, 32, access_type);
 
@@ -546,7 +628,7 @@ impl Bus {
             }
         };
 
-        if access_type != AccessType::Lua {
+        if !self.watchpoint_manager.queue.is_empty() && access_type != AccessType::Lua {
             self.watchpoint_manager.check_read(
                 if matches!(address >> 24, 0x0E | 0x0F) {
                     address
@@ -564,9 +646,10 @@ impl Bus {
     }
 
     pub fn write_u32(&mut self, mut address: u32, value: u32, access_type: AccessType) {
+        self.activity += 1;
         self.cost(address, 32, access_type);
 
-        if access_type != AccessType::Lua {
+        if !self.watchpoint_manager.queue.is_empty() && access_type != AccessType::Lua {
             self.watchpoint_manager.check_write(
                 if matches!(address >> 24, 0x0E | 0x0F) {
                     address
@@ -696,7 +779,17 @@ impl Bus {
     }
 
     fn read_register(&mut self, address: u32) -> u16 {
-        self.dump(format_args!("READ REGISTER: address={:08x}", address));
+        if self.trace.is_some() {
+            self.dump(format_args!("READ REGISTER: address={:08x}", address));
+        }
+
+        // dispcnt, dispstat, vcount, keyinput, ie, if, ime, basically change on a write or a scheduler event
+        if !matches!(
+            address,
+            0x4000000 | 0x4000004 | 0x4000006 | 0x4000130 | 0x4000200 | 0x4000202 | 0x4000208
+        ) {
+            self.activity += 1;
+        }
 
         match address {
             // LCD I/O Registers
@@ -776,10 +869,12 @@ impl Bus {
     }
 
     fn write_register(&mut self, address: u32, mut value: u16) {
-        self.dump(format_args!(
-            "WRITE REGISTER: address={:08x}, value={:16b}",
-            address, value
-        ));
+        if self.trace.is_some() {
+            self.dump(format_args!(
+                "WRITE REGISTER: address={:08x}, value={:16b}",
+                address, value
+            ));
+        }
 
         match address {
             // LCD I/O Registers
@@ -1030,6 +1125,8 @@ impl Bus {
     }
 
     fn eeprom_read_u16(&mut self, access_type: AccessType) -> u16 {
+        self.activity += 1;
+
         match &mut self.gamepak.backup_chip {
             BackupChip::Eeprom(eeprom) => match access_type {
                 AccessType::Lua => eeprom.read_bit_lua(),
