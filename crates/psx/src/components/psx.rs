@@ -94,10 +94,10 @@ impl Psx {
 
         let (istat, imask) = (self.bus.istat, self.bus.imask);
 
-        self.bus.dump(format_args!(
-            "interrupt_status={:032b} interrupt_mask={:032b}",
-            istat, imask
-        ));
+        //self.bus.dump(format_args!(
+        //    "interrupt_status={:032b} interrupt_mask={:032b}",
+        //    istat, imask
+        //));
 
         // technically serviced by the time it shows on ui + plus will just be a
         // flash on ui when enabled but looks cool

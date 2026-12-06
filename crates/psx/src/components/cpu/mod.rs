@@ -361,6 +361,8 @@ pub struct R3000a {
     pub breakpoint_manager: BreakpointManager,
     #[serde(skip)]
     pub dissasembler: Dissasembler,
+    #[serde(skip)]
+    pub step: u64
 }
 
 impl R3000a {
@@ -371,6 +373,7 @@ impl R3000a {
             gte: Gte::new(),
             breakpoint_manager: BreakpointManager::default(),
             dissasembler: Dissasembler::default(),
+            step: 0
         }
     }
 
@@ -399,6 +402,8 @@ impl R3000a {
         // 256]
 
         self.registers.take_pending_load();
+
+        self.step += 1;
 
         if self.interrupt_pending(&bus) {
             self.exception(ExceptionCode::ExternalInterrupt);
@@ -494,17 +499,17 @@ impl R3000a {
             0b001000 => self.addi(instruction),
             0b001001 => self.addiu(instruction),
             0b001100 => self.andi(instruction),
-            0b000100 => self.beq(instruction),
+            0b000100 => self.beq(instruction, bus),
             0b000001 => match instruction.secondary_opcode() {
-                0b00001 => self.bgez(instruction),
-                0b10001 => self.bgezal(instruction),
-                0b0 => self.bltz(instruction),
-                0b10000 => self.bltzal(instruction),
+                0b00001 => self.bgez(instruction, bus),
+                0b10001 => self.bgezal(instruction, bus),
+                0b0 => self.bltz(instruction, bus),
+                0b10000 => self.bltzal(instruction, bus),
                 _ => self.exception(ExceptionCode::ReservedInstruction),
             },
-            0b000111 => self.bgtz(instruction),
-            0b000110 => self.blez(instruction),
-            0b000101 => self.bne(instruction),
+            0b000111 => self.bgtz(instruction, bus),
+            0b000110 => self.blez(instruction, bus),
+            0b000101 => self.bne(instruction, bus),
             0b010000..=0b010011 => match instruction.rs() {
                 0 => self.mfcz(instruction),
                 0b00010 => self.cfcz(instruction, bus),
@@ -596,48 +601,64 @@ impl R3000a {
         }
     }
 
-    fn beq(&mut self, instruction: MipsInstruction) {
+    fn beq(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         self.branch_if(
             self.registers.r[instruction.rs()] == self.registers.r[instruction.rt()],
             instruction,
         );
     }
 
-    fn bgez(&mut self, instruction: MipsInstruction) {
+    fn bgez(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         self.branch_if(self.registers.r[instruction.rs()].is_clear(31), instruction);
     }
 
-    fn bgezal(&mut self, instruction: MipsInstruction) {
+    fn bgezal(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         let condition = self.registers.r[instruction.rs()].is_clear(31);
         self.registers.link(31);
         self.branch_if(condition, instruction);
     }
 
-    fn bgtz(&mut self, instruction: MipsInstruction) {
+    fn bgtz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         self.branch_if(
             self.registers.r[instruction.rs()].is_clear(31) && self.registers.r[instruction.rs()] != 0,
             instruction,
         );
     }
 
-    fn blez(&mut self, instruction: MipsInstruction) {
+    fn blez(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         self.branch_if(
             self.registers.r[instruction.rs()].is_set(31) || self.registers.r[instruction.rs()] == 0,
             instruction,
         );
     }
 
-    fn bltz(&mut self, instruction: MipsInstruction) {
+    fn bltz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         self.branch_if(self.registers.r[instruction.rs()].is_set(31), instruction);
     }
 
-    fn bltzal(&mut self, instruction: MipsInstruction) {
+    fn bltzal(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         let condition = self.registers.r[instruction.rs()].is_set(31);
         self.registers.link(31);
         self.branch_if(condition, instruction);
     }
 
-    fn bne(&mut self, instruction: MipsInstruction) {
+    fn bne(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!("CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}", self.registers.current_pc, self.registers.pc, self.registers.next_pc, self.dissasembler.translate(), instruction.0, self.step));
+
         self.branch_if(
             self.registers.r[instruction.rs()] != self.registers.r[instruction.rt()],
             instruction,

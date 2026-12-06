@@ -226,9 +226,11 @@ impl Bus {
     }
 
     fn read_register<T: BusAccess>(&mut self, address: u32, accessor: MemoryAccessor) -> T {
+        self.dump(format_args!("IO REGISTER READ: {address:0x}"));
         match address {
             0x1F801070..0x1F801074 => T::read(self.istat, address),
             0x1F801074..0x1F801078 => T::read(self.imask, address),
+            0x1F801DAE => T::from_u32(0b0000000000111111 as u32), // Just here to get bios running since this is the spu status register
             _ => T::ZERO,
         }
     }
