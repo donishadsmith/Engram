@@ -156,7 +156,7 @@ impl FrameTracking for GBASession {
 // can reach 300 in emerald for arm cortex a76, can reach ful 10x for
 // amd ryzen 9 hx and amd ryzen 7 8840u (+ other game)
 // tony hawk continues to be cooked and gets 450 on ryzen 9 when not low power
-// and 300 when on low power mode
+// and 300 when on low power mode; amd custom apu 0932 reaches 380 on emerald
 impl FramePacing for GBASession {
     fn frame_pacer_ref(&self) -> &FramePacer {
         &self.frame_pacer

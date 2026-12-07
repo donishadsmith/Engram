@@ -56,7 +56,7 @@ PlayStation 1 is extremely WIP.
 - Controller rumble
 - Screenshots, GIFs, and video recordings
 - Adjustable speed from 0.25x slow motion to 10x fast forward
-  - Most GBA games reach 10x on a recent laptop CPU. Low-power modes or anything that starts with Tony Hawk may top out lower. GBA optimizations are a work in progress.
+  - Most GBA games reach 10x on a recent laptop CPU (around a Ryzen 7 8840U or better, wattage willing). Low-power modes or anything that starts with Tony Hawk may top out lower. GBA optimizations are a work in progress.
 - Rewind (up to 5 minutes, enabled per system in Settings)
 - Solar sensor slider for Boktai
 - Settings saved in [`config.toml`](https://github.com/donishadsmith/Engram#file-locations)
