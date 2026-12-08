@@ -400,11 +400,11 @@ impl LuaLab {
                             // getting tired of having to click run
                             // cannot do vscode ctrl/shift + f5 since it conflicts with save and
                             // load states when the editor doesnt have focus
-                            if super_key_down() && is_key_pressed(KeyCode::R) {
+                            if super_key_down() && is_key_pressed(KeyCode::R) && self.focused {
                                 run = true
                             }
 
-                            if super_key_down() && is_key_pressed(KeyCode::T) {
+                            if super_key_down() && is_key_pressed(KeyCode::T) && self.focused {
                                 self.termination_request = true
                             }
                         });
@@ -760,7 +760,6 @@ impl LuaLab {
                             &mut self.completer
                         };
 
-                        let previous_code = self.tabs[self.current_tab].code.clone();
                         let (mut editor, _) = CodeEditor::default()
                             .id_source("Lua Editpr")
                             .with_rows(20)
@@ -770,7 +769,7 @@ impl LuaLab {
                             .vscroll(true)
                             .show_with_completer(ui, &mut self.tabs[self.current_tab].code, &self.syntax, completer);
 
-                        if previous_code != self.tabs[self.current_tab].code {
+                        if editor.response.changed() {
                             self.get_current_tab_mut().progress_unsaved = true;
                         }
 
@@ -821,11 +820,11 @@ impl LuaLab {
                         },
                     );
 
-                if new_file_shortcut() && self.file_dialog.is_none() {
+                if new_file_shortcut() && self.file_dialog.is_none() && self.focused {
                     self.add_tab();
                 }
 
-                if save_shortcut() && self.pending_close.is_none() {
+                if save_shortcut() && self.pending_close.is_none() && self.focused {
                     if let Some(path) = self.get_current_tab_ref().path.clone()
                         && path.exists()
                         && self.file_dialog.is_none()
