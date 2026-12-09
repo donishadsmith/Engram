@@ -392,156 +392,156 @@ fn test_check_openbios_tty_jankily() {
 // common denominator id executing address at BFC04838
 
 /*
-Letter: P; Step: 260903, Excecuting Address: BFC04838
-Letter: S; Step: 261143, Excecuting Address: BFC04838
-Letter: -; Step: 261383, Excecuting Address: BFC04838
-Letter: X; Step: 261623, Excecuting Address: BFC04838
-Letter:  ; Step: 261863, Excecuting Address: BFC04838
-Letter: R; Step: 262103, Excecuting Address: BFC04838
-Letter: e; Step: 262343, Excecuting Address: BFC04838
-Letter: a; Step: 262583, Excecuting Address: BFC04838
-Letter: l; Step: 262823, Excecuting Address: BFC04838
-Letter: t; Step: 263063, Excecuting Address: BFC04838
-Letter: i; Step: 263303, Excecuting Address: BFC04838
-Letter: m; Step: 263543, Excecuting Address: BFC04838
-Letter: e; Step: 263783, Excecuting Address: BFC04838
-Letter:  ; Step: 264023, Excecuting Address: BFC04838
-Letter: K; Step: 264263, Excecuting Address: BFC04838
-Letter: e; Step: 264503, Excecuting Address: BFC04838
-Letter: r; Step: 264743, Excecuting Address: BFC04838
-Letter: n; Step: 264983, Excecuting Address: BFC04838
-Letter: e; Step: 265223, Excecuting Address: BFC04838
-Letter: l; Step: 265463, Excecuting Address: BFC04838
-Letter:  ; Step: 265703, Excecuting Address: BFC04838
-Letter: O; Step: 265943, Excecuting Address: BFC04838
-Letter: p; Step: 266183, Excecuting Address: BFC04838
-Letter: e; Step: 266423, Excecuting Address: BFC04838
-Letter: n; Step: 266663, Excecuting Address: BFC04838
-Letter: B; Step: 266903, Excecuting Address: BFC04838
-Letter: i; Step: 267143, Excecuting Address: BFC04838
-Letter: o; Step: 267383, Excecuting Address: BFC04838
-Letter: s; Step: 267623, Excecuting Address: BFC04838
-Letter:  ; Step: 267863, Excecuting Address: BFC04838
-Letter: -; Step: 268103, Excecuting Address: BFC04838
-Letter:  ; Step: 268343, Excecuting Address: BFC04838
-Letter: b; Step: 268583, Excecuting Address: BFC04838
-Letter: u; Step: 268823, Excecuting Address: BFC04838
-Letter: i; Step: 269063, Excecuting Address: BFC04838
-Letter: l; Step: 269303, Excecuting Address: BFC04838
-Letter: d; Step: 269543, Excecuting Address: BFC04838
-Letter:  ; Step: 269783, Excecuting Address: BFC04838
-Letter: i; Step: 270023, Excecuting Address: BFC04838
-Letter: d; Step: 270263, Excecuting Address: BFC04838
-Letter:  ; Step: 270503, Excecuting Address: BFC04838
-Letter: u; Step: 270918, Excecuting Address: BFC04838
-Letter: n; Step: 271158, Excecuting Address: BFC04838
-Letter: k; Step: 271398, Excecuting Address: BFC04838
-Letter: n; Step: 271638, Excecuting Address: BFC04838
-Letter: o; Step: 271878, Excecuting Address: BFC04838
-Letter: w; Step: 272118, Excecuting Address: BFC04838
-Letter: n; Step: 272358, Excecuting Address: BFC04838
-Letter: .; Step: 272956, Excecuting Address: BFC04838
-Letter:
-; Step: 273196, Excecuting Address: BFC04838
-Letter: C; Step: 273453, Excecuting Address: BFC04838
-Letter: o; Step: 273693, Excecuting Address: BFC04838
-Letter: p; Step: 273933, Excecuting Address: BFC04838
-Letter: y; Step: 274173, Excecuting Address: BFC04838
-Letter: r; Step: 274413, Excecuting Address: BFC04838
-Letter: i; Step: 274653, Excecuting Address: BFC04838
-Letter: g; Step: 274893, Excecuting Address: BFC04838
-Letter: h; Step: 275133, Excecuting Address: BFC04838
-Letter: t; Step: 275373, Excecuting Address: BFC04838
-Letter:  ; Step: 275613, Excecuting Address: BFC04838
-Letter: (; Step: 275853, Excecuting Address: BFC04838
-Letter: C; Step: 276093, Excecuting Address: BFC04838
-Letter: ); Step: 276333, Excecuting Address: BFC04838
-Letter:  ; Step: 276573, Excecuting Address: BFC04838
-Letter: 2; Step: 276813, Excecuting Address: BFC04838
-Letter: 0; Step: 277053, Excecuting Address: BFC04838
-Letter: 1; Step: 277293, Excecuting Address: BFC04838
-Letter: 9; Step: 277533, Excecuting Address: BFC04838
-Letter: -; Step: 277773, Excecuting Address: BFC04838
-Letter: 2; Step: 278013, Excecuting Address: BFC04838
-Letter: 0; Step: 278253, Excecuting Address: BFC04838
-Letter: 2; Step: 278493, Excecuting Address: BFC04838
-Letter: 6; Step: 278733, Excecuting Address: BFC04838
-Letter:  ; Step: 278973, Excecuting Address: BFC04838
-Letter: P; Step: 279213, Excecuting Address: BFC04838
-Letter: C; Step: 279453, Excecuting Address: BFC04838
-Letter: S; Step: 279693, Excecuting Address: BFC04838
-Letter: X; Step: 279933, Excecuting Address: BFC04838
-Letter: -; Step: 280173, Excecuting Address: BFC04838
-Letter: R; Step: 280413, Excecuting Address: BFC04838
-Letter: e; Step: 280653, Excecuting Address: BFC04838
-Letter: d; Step: 280893, Excecuting Address: BFC04838
-Letter: u; Step: 281133, Excecuting Address: BFC04838
-Letter: x; Step: 281373, Excecuting Address: BFC04838
-Letter:  ; Step: 281613, Excecuting Address: BFC04838
-Letter: a; Step: 281853, Excecuting Address: BFC04838
-Letter: u; Step: 282093, Excecuting Address: BFC04838
-Letter: t; Step: 282333, Excecuting Address: BFC04838
-Letter: h; Step: 282573, Excecuting Address: BFC04838
-Letter: o; Step: 282813, Excecuting Address: BFC04838
-Letter: r; Step: 283053, Excecuting Address: BFC04838
-Letter: s; Step: 283293, Excecuting Address: BFC04838
-Letter: .; Step: 283533, Excecuting Address: BFC04838
-Letter:
-; Step: 283773, Excecuting Address: BFC04838
-Letter: K; Step: 284239, Excecuting Address: BFC04838
-Letter: E; Step: 284479, Excecuting Address: BFC04838
-Letter: R; Step: 284719, Excecuting Address: BFC04838
-Letter: N; Step: 284959, Excecuting Address: BFC04838
-Letter: E; Step: 285199, Excecuting Address: BFC04838
-Letter: L; Step: 285439, Excecuting Address: BFC04838
-Letter:  ; Step: 285679, Excecuting Address: BFC04838
-Letter: S; Step: 285919, Excecuting Address: BFC04838
-Letter: E; Step: 286159, Excecuting Address: BFC04838
-Letter: T; Step: 286399, Excecuting Address: BFC04838
-Letter: U; Step: 286639, Excecuting Address: BFC04838
-Letter: P; Step: 286879, Excecuting Address: BFC04838
-Letter: !; Step: 287119, Excecuting Address: BFC04838
-Letter:
-; Step: 287359, Excecuting Address: BFC04838
-Letter:
-; Step: 288395, Excecuting Address: BFC04838
-Letter: C; Step: 288652, Excecuting Address: BFC04838
-Letter: o; Step: 288892, Excecuting Address: BFC04838
-Letter: n; Step: 289132, Excecuting Address: BFC04838
-Letter: f; Step: 289372, Excecuting Address: BFC04838
-Letter: i; Step: 289612, Excecuting Address: BFC04838
-Letter: g; Step: 289852, Excecuting Address: BFC04838
-Letter: u; Step: 290092, Excecuting Address: BFC04838
-Letter: r; Step: 290332, Excecuting Address: BFC04838
-Letter: a; Step: 290572, Excecuting Address: BFC04838
-Letter: t; Step: 290812, Excecuting Address: BFC04838
-Letter: i; Step: 291052, Excecuting Address: BFC04838
-Letter: o; Step: 291292, Excecuting Address: BFC04838
-Letter: n; Step: 291532, Excecuting Address: BFC04838
-Letter:  ; Step: 291772, Excecuting Address: BFC04838
-Letter: :; Step: 292012, Excecuting Address: BFC04838
-Letter:  ; Step: 292252, Excecuting Address: BFC04838
-Letter: E; Step: 292492, Excecuting Address: BFC04838
-Letter: v; Step: 292732, Excecuting Address: BFC04838
-Letter: C; Step: 292972, Excecuting Address: BFC04838
-Letter: B; Step: 293212, Excecuting Address: BFC04838
-Letter:         ; Step: 293452, Excecuting Address: BFC04838
-Letter: 0; Step: 294387, Excecuting Address: BFC04838
-Letter: x; Step: 294627, Excecuting Address: BFC04838
-Letter: 1; Step: 295112, Excecuting Address: BFC04838
-Letter: 0; Step: 295352, Excecuting Address: BFC04838
-Letter:         ; Step: 295642, Excecuting Address: BFC04838
-Letter:         ; Step: 296577, Excecuting Address: BFC04838
-Letter: T; Step: 298757, Excecuting Address: BFC04838
-Letter: C; Step: 298997, Excecuting Address: BFC04838
-Letter: B; Step: 299237, Excecuting Address: BFC04838
-Letter:         ; Step: 299477, Excecuting Address: BFC04838
-Letter: 0; Step: 300638, Excecuting Address: BFC04838
-Letter: x; Step: 300878, Excecuting Address: BFC04838
-Letter: 0; Step: 301357, Excecuting Address: BFC04838
-Letter: 4; Step: 301597, Excecuting Address: BFC04838
-Letter:
-; Step: 301880, Excecuting Address: BFC04838
+Letter: P; Step: 260903, Post: 5, Excecuting Address: BFC04838
+Letter: S; Step: 261143, Post: 5, Excecuting Address: BFC04838
+Letter: -; Step: 261383, Post: 5, Excecuting Address: BFC04838
+Letter: X; Step: 261623, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 261863, Post: 5, Excecuting Address: BFC04838
+Letter: R; Step: 262103, Post: 5, Excecuting Address: BFC04838
+Letter: e; Step: 262343, Post: 5, Excecuting Address: BFC04838
+Letter: a; Step: 262583, Post: 5, Excecuting Address: BFC04838
+Letter: l; Step: 262823, Post: 5, Excecuting Address: BFC04838
+Letter: t; Step: 263063, Post: 5, Excecuting Address: BFC04838
+Letter: i; Step: 263303, Post: 5, Excecuting Address: BFC04838
+Letter: m; Step: 263543, Post: 5, Excecuting Address: BFC04838
+Letter: e; Step: 263783, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 264023, Post: 5, Excecuting Address: BFC04838
+Letter: K; Step: 264263, Post: 5, Excecuting Address: BFC04838
+Letter: e; Step: 264503, Post: 5, Excecuting Address: BFC04838
+Letter: r; Step: 264743, Post: 5, Excecuting Address: BFC04838
+Letter: n; Step: 264983, Post: 5, Excecuting Address: BFC04838
+Letter: e; Step: 265223, Post: 5, Excecuting Address: BFC04838
+Letter: l; Step: 265463, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 265703, Post: 5, Excecuting Address: BFC04838
+Letter: O; Step: 265943, Post: 5, Excecuting Address: BFC04838
+Letter: p; Step: 266183, Post: 5, Excecuting Address: BFC04838
+Letter: e; Step: 266423, Post: 5, Excecuting Address: BFC04838
+Letter: n; Step: 266663, Post: 5, Excecuting Address: BFC04838
+Letter: B; Step: 266903, Post: 5, Excecuting Address: BFC04838
+Letter: i; Step: 267143, Post: 5, Excecuting Address: BFC04838
+Letter: o; Step: 267383, Post: 5, Excecuting Address: BFC04838
+Letter: s; Step: 267623, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 267863, Post: 5, Excecuting Address: BFC04838
+Letter: -; Step: 268103, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 268343, Post: 5, Excecuting Address: BFC04838
+Letter: b; Step: 268583, Post: 5, Excecuting Address: BFC04838
+Letter: u; Step: 268823, Post: 5, Excecuting Address: BFC04838
+Letter: i; Step: 269063, Post: 5, Excecuting Address: BFC04838
+Letter: l; Step: 269303, Post: 5, Excecuting Address: BFC04838
+Letter: d; Step: 269543, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 269783, Post: 5, Excecuting Address: BFC04838
+Letter: i; Step: 270023, Post: 5, Excecuting Address: BFC04838
+Letter: d; Step: 270263, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 270503, Post: 5, Excecuting Address: BFC04838
+Letter: u; Step: 270918, Post: 5, Excecuting Address: BFC04838
+Letter: n; Step: 271158, Post: 5, Excecuting Address: BFC04838
+Letter: k; Step: 271398, Post: 5, Excecuting Address: BFC04838
+Letter: n; Step: 271638, Post: 5, Excecuting Address: BFC04838
+Letter: o; Step: 271878, Post: 5, Excecuting Address: BFC04838
+Letter: w; Step: 272118, Post: 5, Excecuting Address: BFC04838
+Letter: n; Step: 272358, Post: 5, Excecuting Address: BFC04838
+Letter: .; Step: 272956, Post: 5, Excecuting Address: BFC04838
+Letter: 
+; Step: 273196, Post: 5, Excecuting Address: BFC04838
+Letter: C; Step: 273453, Post: 5, Excecuting Address: BFC04838
+Letter: o; Step: 273693, Post: 5, Excecuting Address: BFC04838
+Letter: p; Step: 273933, Post: 5, Excecuting Address: BFC04838
+Letter: y; Step: 274173, Post: 5, Excecuting Address: BFC04838
+Letter: r; Step: 274413, Post: 5, Excecuting Address: BFC04838
+Letter: i; Step: 274653, Post: 5, Excecuting Address: BFC04838
+Letter: g; Step: 274893, Post: 5, Excecuting Address: BFC04838
+Letter: h; Step: 275133, Post: 5, Excecuting Address: BFC04838
+Letter: t; Step: 275373, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 275613, Post: 5, Excecuting Address: BFC04838
+Letter: (; Step: 275853, Post: 5, Excecuting Address: BFC04838
+Letter: C; Step: 276093, Post: 5, Excecuting Address: BFC04838
+Letter: ); Step: 276333, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 276573, Post: 5, Excecuting Address: BFC04838
+Letter: 2; Step: 276813, Post: 5, Excecuting Address: BFC04838
+Letter: 0; Step: 277053, Post: 5, Excecuting Address: BFC04838
+Letter: 1; Step: 277293, Post: 5, Excecuting Address: BFC04838
+Letter: 9; Step: 277533, Post: 5, Excecuting Address: BFC04838
+Letter: -; Step: 277773, Post: 5, Excecuting Address: BFC04838
+Letter: 2; Step: 278013, Post: 5, Excecuting Address: BFC04838
+Letter: 0; Step: 278253, Post: 5, Excecuting Address: BFC04838
+Letter: 2; Step: 278493, Post: 5, Excecuting Address: BFC04838
+Letter: 6; Step: 278733, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 278973, Post: 5, Excecuting Address: BFC04838
+Letter: P; Step: 279213, Post: 5, Excecuting Address: BFC04838
+Letter: C; Step: 279453, Post: 5, Excecuting Address: BFC04838
+Letter: S; Step: 279693, Post: 5, Excecuting Address: BFC04838
+Letter: X; Step: 279933, Post: 5, Excecuting Address: BFC04838
+Letter: -; Step: 280173, Post: 5, Excecuting Address: BFC04838
+Letter: R; Step: 280413, Post: 5, Excecuting Address: BFC04838
+Letter: e; Step: 280653, Post: 5, Excecuting Address: BFC04838
+Letter: d; Step: 280893, Post: 5, Excecuting Address: BFC04838
+Letter: u; Step: 281133, Post: 5, Excecuting Address: BFC04838
+Letter: x; Step: 281373, Post: 5, Excecuting Address: BFC04838
+Letter:  ; Step: 281613, Post: 5, Excecuting Address: BFC04838
+Letter: a; Step: 281853, Post: 5, Excecuting Address: BFC04838
+Letter: u; Step: 282093, Post: 5, Excecuting Address: BFC04838
+Letter: t; Step: 282333, Post: 5, Excecuting Address: BFC04838
+Letter: h; Step: 282573, Post: 5, Excecuting Address: BFC04838
+Letter: o; Step: 282813, Post: 5, Excecuting Address: BFC04838
+Letter: r; Step: 283053, Post: 5, Excecuting Address: BFC04838
+Letter: s; Step: 283293, Post: 5, Excecuting Address: BFC04838
+Letter: .; Step: 283533, Post: 5, Excecuting Address: BFC04838
+Letter: 
+; Step: 283773, Post: 5, Excecuting Address: BFC04838
+Letter: K; Step: 284239, Post: 6, Excecuting Address: BFC04838
+Letter: E; Step: 284479, Post: 6, Excecuting Address: BFC04838
+Letter: R; Step: 284719, Post: 6, Excecuting Address: BFC04838
+Letter: N; Step: 284959, Post: 6, Excecuting Address: BFC04838
+Letter: E; Step: 285199, Post: 6, Excecuting Address: BFC04838
+Letter: L; Step: 285439, Post: 6, Excecuting Address: BFC04838
+Letter:  ; Step: 285679, Post: 6, Excecuting Address: BFC04838
+Letter: S; Step: 285919, Post: 6, Excecuting Address: BFC04838
+Letter: E; Step: 286159, Post: 6, Excecuting Address: BFC04838
+Letter: T; Step: 286399, Post: 6, Excecuting Address: BFC04838
+Letter: U; Step: 286639, Post: 6, Excecuting Address: BFC04838
+Letter: P; Step: 286879, Post: 6, Excecuting Address: BFC04838
+Letter: !; Step: 287119, Post: 6, Excecuting Address: BFC04838
+Letter: 
+; Step: 287359, Post: 6, Excecuting Address: BFC04838
+Letter: 
+; Step: 288395, Post: 6, Excecuting Address: BFC04838
+Letter: C; Step: 288652, Post: 6, Excecuting Address: BFC04838
+Letter: o; Step: 288892, Post: 6, Excecuting Address: BFC04838
+Letter: n; Step: 289132, Post: 6, Excecuting Address: BFC04838
+Letter: f; Step: 289372, Post: 6, Excecuting Address: BFC04838
+Letter: i; Step: 289612, Post: 6, Excecuting Address: BFC04838
+Letter: g; Step: 289852, Post: 6, Excecuting Address: BFC04838
+Letter: u; Step: 290092, Post: 6, Excecuting Address: BFC04838
+Letter: r; Step: 290332, Post: 6, Excecuting Address: BFC04838
+Letter: a; Step: 290572, Post: 6, Excecuting Address: BFC04838
+Letter: t; Step: 290812, Post: 6, Excecuting Address: BFC04838
+Letter: i; Step: 291052, Post: 6, Excecuting Address: BFC04838
+Letter: o; Step: 291292, Post: 6, Excecuting Address: BFC04838
+Letter: n; Step: 291532, Post: 6, Excecuting Address: BFC04838
+Letter:  ; Step: 291772, Post: 6, Excecuting Address: BFC04838
+Letter: :; Step: 292012, Post: 6, Excecuting Address: BFC04838
+Letter:  ; Step: 292252, Post: 6, Excecuting Address: BFC04838
+Letter: E; Step: 292492, Post: 6, Excecuting Address: BFC04838
+Letter: v; Step: 292732, Post: 6, Excecuting Address: BFC04838
+Letter: C; Step: 292972, Post: 6, Excecuting Address: BFC04838
+Letter: B; Step: 293212, Post: 6, Excecuting Address: BFC04838
+Letter:         ; Step: 293452, Post: 6, Excecuting Address: BFC04838
+Letter: 0; Step: 294387, Post: 6, Excecuting Address: BFC04838
+Letter: x; Step: 294627, Post: 6, Excecuting Address: BFC04838
+Letter: 1; Step: 295112, Post: 6, Excecuting Address: BFC04838
+Letter: 0; Step: 295352, Post: 6, Excecuting Address: BFC04838
+Letter:         ; Step: 295642, Post: 6, Excecuting Address: BFC04838
+Letter:         ; Step: 296577, Post: 6, Excecuting Address: BFC04838
+Letter: T; Step: 298757, Post: 6, Excecuting Address: BFC04838
+Letter: C; Step: 298997, Post: 6, Excecuting Address: BFC04838
+Letter: B; Step: 299237, Post: 6, Excecuting Address: BFC04838
+Letter:         ; Step: 299477, Post: 6, Excecuting Address: BFC04838
+Letter: 0; Step: 300638, Post: 6, Excecuting Address: BFC04838
+Letter: x; Step: 300878, Post: 6, Excecuting Address: BFC04838
+Letter: 0; Step: 301357, Post: 6, Excecuting Address: BFC04838
+Letter: 4; Step: 301597, Post: 6, Excecuting Address: BFC04838
+Letter: 
+; Step: 301880, Post: 6, Excecuting Address: BFC04838
 
 
 PS-X Realtime Kernel OpenBios - build id unknown.
@@ -563,8 +563,9 @@ fn test_check_openbios_tty_less_jankily() {
             let current_char = psx.cpu.registers.r[4];
             chars.push((current_char as u8 as char));
             eprintln!(
-                "Letter: {}; Step: {step}, Excecuting Address: {:08X}",
+                "Letter: {}; Step: {step}, Post: {}, Excecuting Address: {:08X}",
                 (current_char as u8 as char),
+                psx.bus.post,
                 psx.cpu.registers.executing_address
             );
         }
