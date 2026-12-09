@@ -240,7 +240,7 @@ impl RegisterAlias {
 #[derive(Serialize, Deserialize)]
 pub struct Registers {
     pub r: [u32; 32],
-    pub current_pc: u32,
+    pub executing_address: u32,
     pub pc: u32,
     pub next_pc: u32,
     pub hi: u32,
@@ -255,7 +255,7 @@ impl Registers {
     fn new() -> Self {
         Self {
             r: [0; 32],
-            current_pc: 0xBFC00000,
+            executing_address: 0xBFC00000,
             pc: 0xBFC00000,
             next_pc: 0xBFC00004,
             hi: 0,
@@ -391,7 +391,7 @@ impl R3000a {
         self.breakpoint_manager.resume_from = None;
 
         self.registers.in_delay_slot = take(&mut self.registers.pending_branch);
-        self.registers.current_pc = executing_address;
+        self.registers.executing_address = executing_address;
         self.registers.pc = self.registers.next_pc;
         self.registers.next_pc = self.registers.next_pc.wrapping_add(4);
 
@@ -449,7 +449,7 @@ impl R3000a {
     fn exception(&mut self, code: ExceptionCode) {
         let handler_address =
             self.cop0
-                .process_exception(code, self.registers.current_pc, self.registers.in_delay_slot);
+                .process_exception(code, self.registers.executing_address, self.registers.in_delay_slot);
 
         self.registers.pc = handler_address;
         self.registers.next_pc = self.registers.pc.wrapping_add(4);
@@ -605,7 +605,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -624,7 +624,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -640,7 +640,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -658,7 +658,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -677,7 +677,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -696,7 +696,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -712,7 +712,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -730,7 +730,7 @@ impl R3000a {
         if bus.trace.is_some() {
             bus.dump(format_args!(
                 "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.current_pc,
+                self.registers.executing_address,
                 self.registers.pc,
                 self.registers.next_pc,
                 self.dissasembler.translate(),
@@ -753,7 +753,7 @@ impl R3000a {
         match instruction.coprocessor() {
             0 => bus.dump(format_args!(
                 "cfcz using coprocessor 0; pc={:08X}",
-                self.registers.current_pc
+                self.registers.executing_address
             )),
             2 => {
                 if self.coprocessor_not_enabled(2) {
@@ -792,7 +792,7 @@ impl R3000a {
         match instruction.coprocessor() {
             0 => bus.dump(format_args!(
                 "ctcz using coprocessor 0; pc={:08X}",
-                self.registers.current_pc
+                self.registers.executing_address
             )),
             2 => {
                 if self.coprocessor_not_enabled(2) {

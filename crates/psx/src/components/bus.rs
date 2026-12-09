@@ -139,7 +139,7 @@ pub struct Bus {
     pub scheduler: EventScheduler<Event>,
     #[serde(skip, default = "bios")]
     pub bios: Box<[u8]>,
-    dram: Box<[u8]>,
+    pub dram: Box<[u8]>,
     scratchpad: Box<[u8]>,
     bcc: u32, //FFFE0130h BCC  BIU/Cache Control
     /*

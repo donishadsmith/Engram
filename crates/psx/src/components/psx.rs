@@ -81,7 +81,7 @@ impl Psx {
     }
 
     pub fn run(&mut self) {
-        let pc = self.cpu.registers.current_pc;
+        let pc = self.cpu.registers.executing_address;
         let hits_before = self.bus.watchpoint_manager.hits.len();
 
         self.cpu.step(&mut self.bus);
