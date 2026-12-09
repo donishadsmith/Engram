@@ -1,4 +1,8 @@
-use psx::components::{bus::translate_address, cpu::{self, MipsInstruction, dissasembler::Dissasembler}, psx::Psx};
+use psx::components::{
+    bus::translate_address,
+    cpu::{self, MipsInstruction, dissasembler::Dissasembler},
+    psx::Psx,
+};
 use shared::script::MemoryAccessor;
 
 #[test]
@@ -33,12 +37,16 @@ fn test_psx_tty() {
     while psx.cpu.step < 200000 {
         psx.run();
 
-        eprintln!("r9 = {:08X}, r4 = {:08X}, r5 = {:08X}, r6 = {:08X}, r7 = {:08X}",  psx.cpu.registers.r[9], psx.cpu.registers.r[4], psx.cpu.registers.r[5], psx.cpu.registers.r[6], psx.cpu.registers.r[7])
-
+        eprintln!(
+            "r9 = {:08X}, r4 = {:08X}, r5 = {:08X}, r6 = {:08X}, r7 = {:08X}",
+            psx.cpu.registers.r[9],
+            psx.cpu.registers.r[4],
+            psx.cpu.registers.r[5],
+            psx.cpu.registers.r[6],
+            psx.cpu.registers.r[7]
+        )
     }
 }
-
-
 
 /*
 
@@ -70,7 +78,7 @@ fn test_check_psx_table_handlers() {
     loop {
         psx.run();
 
-        if psx.bus.read::<u32>(0xC4, MemoryAccessor::Lua) != 0  {
+        if psx.bus.read::<u32>(0xC4, MemoryAccessor::Lua) != 0 {
             for offset in (0x00..=0x20).step_by(16) {
                 for start in (0..16).step_by(4) {
                     let address = base + offset;
@@ -78,7 +86,10 @@ fn test_check_psx_table_handlers() {
                     let instruction = psx.bus.read::<u32>(index, MemoryAccessor::Lua);
                     let dissembled = Dissasembler(MipsInstruction(instruction)).translate();
 
-                    eprintln!("Base: {address:08X}; Current Index: {index:08X}; Instruction: {} ({:032b})", dissembled, instruction);
+                    eprintln!(
+                        "Base: {address:08X}; Current Index: {index:08X}; Instruction: {} ({:032b})",
+                        dissembled, instruction
+                    );
                 }
 
                 eprintln!("\n")
@@ -117,8 +128,16 @@ fn test_check_dispatch_sequence() {
         let instruction = 0b00100100000010000010100100001100;
         let next_instruction = 0b00000001000000000000000000001000;
         let next_pc_instruction = psx.bus.read::<u32>(psx.cpu.registers.pc, MemoryAccessor::Lua);
-        if psx.cpu.dissasembler.0.0 == 0b00100100000010000010100100001100 && next_pc_instruction == next_instruction && !check_sequence {
-            eprintln!("Instruction: {} ({:032b}); r8 {:08X}", psx.cpu.dissasembler.translate(), instruction, psx.cpu.registers.r[8]); //sanity check
+        if psx.cpu.dissasembler.0.0 == 0b00100100000010000010100100001100
+            && next_pc_instruction == next_instruction
+            && !check_sequence
+        {
+            eprintln!(
+                "Instruction: {} ({:032b}); r8 {:08X}",
+                psx.cpu.dissasembler.translate(),
+                instruction,
+                psx.cpu.registers.r[8]
+            ); //sanity check
 
             check_sequence = true;
         }
@@ -134,7 +153,8 @@ fn test_check_dispatch_sequence() {
         }
 
         if counter == 0 {
-            //eprintln!("Instruction: {}", Dissasembler(MipsInstruction(psx.bus.read::<u32>(0x00000464, MemoryAccessor::Lua))).translate());
+            //eprintln!("Instruction: {}", Dissasembler(MipsInstruction(psx.bus.read::<u32>(0x00000464,
+            // MemoryAccessor::Lua))).translate());
             break;
         }
     }
@@ -150,14 +170,16 @@ fn test_check_putchar() {
 
     loop {
         psx.run();
-        if (psx.cpu.registers.r[9] == 0x3C ||  psx.cpu.registers.r[9] == 0x3D) & !check_sequence {
+        if (psx.cpu.registers.r[9] == 0x3C || psx.cpu.registers.r[9] == 0x3D) & !check_sequence {
             check_sequence = true
         }
 
         if check_sequence {
-            let executing_instruction = psx.bus.read::<u32>(psx.cpu.registers.executing_address, MemoryAccessor::Lua);
+            let executing_instruction = psx
+                .bus
+                .read::<u32>(psx.cpu.registers.executing_address, MemoryAccessor::Lua);
             eprintln!("{}", Dissasembler(MipsInstruction(executing_instruction)).translate());
-            counter -=1;
+            counter -= 1;
         }
 
         if counter == 0 {
@@ -353,7 +375,11 @@ fn test_check_openbios_tty_jankily() {
             let current_char = psx.cpu.registers.r[4];
             if (current_char as u8).is_ascii() && Some(current_char) != previous_char {
                 chars.push((current_char as u8 as char));
-                eprintln!("Letter: {}; Step: {step}, Excecuting Address: {:08X}", (current_char as u8 as char), psx.cpu.registers.executing_address);
+                eprintln!(
+                    "Letter: {}; Step: {step}, Excecuting Address: {:08X}",
+                    (current_char as u8 as char),
+                    psx.cpu.registers.executing_address
+                );
                 previous_char = Some(current_char);
             }
         }
@@ -415,7 +441,7 @@ Letter: o; Step: 271878, Excecuting Address: BFC04838
 Letter: w; Step: 272118, Excecuting Address: BFC04838
 Letter: n; Step: 272358, Excecuting Address: BFC04838
 Letter: .; Step: 272956, Excecuting Address: BFC04838
-Letter: 
+Letter:
 ; Step: 273196, Excecuting Address: BFC04838
 Letter: C; Step: 273453, Excecuting Address: BFC04838
 Letter: o; Step: 273693, Excecuting Address: BFC04838
@@ -460,7 +486,7 @@ Letter: o; Step: 282813, Excecuting Address: BFC04838
 Letter: r; Step: 283053, Excecuting Address: BFC04838
 Letter: s; Step: 283293, Excecuting Address: BFC04838
 Letter: .; Step: 283533, Excecuting Address: BFC04838
-Letter: 
+Letter:
 ; Step: 283773, Excecuting Address: BFC04838
 Letter: K; Step: 284239, Excecuting Address: BFC04838
 Letter: E; Step: 284479, Excecuting Address: BFC04838
@@ -475,9 +501,9 @@ Letter: T; Step: 286399, Excecuting Address: BFC04838
 Letter: U; Step: 286639, Excecuting Address: BFC04838
 Letter: P; Step: 286879, Excecuting Address: BFC04838
 Letter: !; Step: 287119, Excecuting Address: BFC04838
-Letter: 
+Letter:
 ; Step: 287359, Excecuting Address: BFC04838
-Letter: 
+Letter:
 ; Step: 288395, Excecuting Address: BFC04838
 Letter: C; Step: 288652, Excecuting Address: BFC04838
 Letter: o; Step: 288892, Excecuting Address: BFC04838
@@ -514,7 +540,7 @@ Letter: 0; Step: 300638, Excecuting Address: BFC04838
 Letter: x; Step: 300878, Excecuting Address: BFC04838
 Letter: 0; Step: 301357, Excecuting Address: BFC04838
 Letter: 4; Step: 301597, Excecuting Address: BFC04838
-Letter: 
+Letter:
 ; Step: 301880, Excecuting Address: BFC04838
 
 
@@ -536,7 +562,11 @@ fn test_check_openbios_tty_less_jankily() {
         if psx.cpu.registers.executing_address == 0xBFC04838 {
             let current_char = psx.cpu.registers.r[4];
             chars.push((current_char as u8 as char));
-            eprintln!("Letter: {}; Step: {step}, Excecuting Address: {:08X}", (current_char as u8 as char), psx.cpu.registers.executing_address);
+            eprintln!(
+                "Letter: {}; Step: {step}, Excecuting Address: {:08X}",
+                (current_char as u8 as char),
+                psx.cpu.registers.executing_address
+            );
         }
     }
 
