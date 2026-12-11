@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "frontend"
-version = "0.2.31"
+version = "0.2.32"
 dependencies = [
  "chrono",
  "egui",
@@ -742,7 +742,7 @@ dependencies = [
 
 [[package]]
 name = "gb"
-version = "0.2.31"
+version = "0.2.32"
 dependencies = [
  "chrono",
  "lz4_flex",
@@ -755,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "gba"
-version = "0.2.31"
+version = "0.2.32"
 dependencies = [
  "chrono",
  "egui",
@@ -2080,7 +2080,7 @@ dependencies = [
 
 [[package]]
 name = "shared"
-version = "0.2.31"
+version = "0.2.32"
 dependencies = [
  "arboard",
  "blip_buf",

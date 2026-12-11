@@ -320,7 +320,7 @@ async fn main() {
 
             if let Some(emulator) = session.emulator.as_mut() {
                 emulator.set_top_height(menu.response.rect.height());
-                if let Some(debugger) = emulator.debugger_mut() {
+                if let Some(debugger) = emulator.debugger_mut() && screen_width() > 1.0 {
                     debugger.show_ui(root_ui);
                 }
 
