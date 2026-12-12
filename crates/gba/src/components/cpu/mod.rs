@@ -513,7 +513,7 @@ pub struct Arm7tdmi {
     idle_loop_probe: IdleLoopProbe,
     #[serde(skip)]
     // rest of fps for 10 x
-    pub idle_lap_cycles: Option<u64>,
+    pub idle_loop_cycles: Option<u64>,
 }
 
 impl Arm7tdmi {
@@ -529,11 +529,11 @@ impl Arm7tdmi {
             breakpoint_manager: BreakpointManager::default(),
             instruction_executed: false,
             idle_loop_probe: IdleLoopProbe::default(),
-            idle_lap_cycles: None,
+            idle_loop_cycles: None,
         }
     }
 
-    fn probe_idle_loop(&mut self, source_address: u32, target_address: u32, bus: &Bus) {
+    fn probe_for_idle_loop(&mut self, source_address: u32, target_address: u32, bus: &Bus) {
         if target_address > source_address {
             return;
         }
@@ -544,7 +544,7 @@ impl Arm7tdmi {
             && probe.activity == bus.activity
         {
             if probe.registers.as_ref() == Some(&self.registers) {
-                self.idle_lap_cycles = Some(bus.scheduler.current - probe.cycle);
+                self.idle_loop_cycles = Some(bus.scheduler.current - probe.cycle);
             } else {
                 probe.registers = Some(self.registers.clone());
             }
@@ -582,7 +582,7 @@ impl Arm7tdmi {
 
         self.branched = false;
         self.entered_idle_loop = false;
-        self.idle_lap_cycles = None;
+        self.idle_loop_cycles = None;
 
         let decoded_instruction = self.advance_pipeline(bus);
 
@@ -628,7 +628,7 @@ impl Arm7tdmi {
                         self.handle_irq_return(bus);
                     } else {
                         self.entered_idle_loop = address == executing_address;
-                        self.probe_idle_loop(executing_address, address, bus);
+                        self.probe_for_idle_loop(executing_address, address, bus);
                         self.branch_to(address)
                     }
                 }

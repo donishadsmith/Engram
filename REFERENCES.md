@@ -19,12 +19,17 @@ Emulators, documentation, and guides that Engram relied on during development.
 - [gb](https://github.com/krocki/gb)
 - [emu-gameboy](https://github.com/geaz/emu-gameboy)
 - [BizHawk](https://github.com/tasemulators/bizhawk)
+- [PCSX-Redux](https://github.com/pcsx-redux/pcsx-redux)
+- [CoffeePsx](https://codeberg.org/jsgroth/CoffeePSX)
+- [Ruststation-ng](https://github.com/simias/rustation)
+- [Duckstation](https://github.com/stenzek/duckstation)
+- [StarPSX](https://github.com/kaezrr/starpsx)
 
 ## Boot ROMs & BIOS
 
-- [Bootix](https://github.com/Hacktix/Bootix)
 - [gba_bios](https://github.com/camthesaxman/gba_bios)
 - [Cult of GBA BIOS](https://github.com/Cult-of-GBA/BIOS)
+- [Nugget](https://github.com/pcsx-redux/nugget)
 
 ## Test ROMs & Test Data
 
@@ -33,6 +38,12 @@ Emulators, documentation, and guides that Engram relied on during development.
 - [dmg-acid2](https://github.com/mattcurrie/dmg-acid2)
 - [Blargg's Game Boy test ROMs](https://github.com/retrio/gb-test-roms)
 - [gba-tests](https://github.com/jsmolka/gba-tests)
+
+## Playstation 1
+
+### Reference Documentation
+- [R3000 Reference Manual](https://student.cs.uwaterloo.ca/~cs350/common/r3000-manual.pdf)
+- [PSX-SPX](https://psx-spx.consoledev.net)
 
 ## Game Boy & Game Boy Color
 

@@ -148,8 +148,8 @@ impl GBA {
                     break;
                 }
 
-                if let Some(lap_cycles) = self.cpu.idle_lap_cycles {
-                    self.skip_idle_laps(lap_cycles);
+                if let Some(cycles_per_iteration) = self.cpu.idle_loop_cycles {
+                    self.skip_idle_iterations(cycles_per_iteration);
                 }
 
                 self.check_interrupts();
@@ -161,13 +161,13 @@ impl GBA {
         self.check_interrupts();
     }
 
-    fn skip_idle_laps(&mut self, lap_cycles: u64) {
+    fn skip_idle_iterations(&mut self, cycles_per_iteration: u64) {
         let current = self.bus.scheduler.current;
         let next = self.bus.scheduler.next();
 
         if next != u64::MAX && next > current {
-            let laps = (next - current - 1) / lap_cycles;
-            self.bus.scheduler.current += laps * lap_cycles;
+            let iterations = (next - current - 1) / cycles_per_iteration;
+            self.bus.scheduler.current += iterations * cycles_per_iteration;
         }
     }
 
