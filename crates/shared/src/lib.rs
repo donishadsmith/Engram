@@ -325,13 +325,17 @@ pub trait RewindControl: EmulatorCore {
         let previously_enabled = rewind_manager.is_enabled();
 
         rewind_manager.capacity = capacity;
-        if previously_enabled && !rewind_manager.is_enabled() {
-            rewind_manager.buffer.clear();
+        if previously_enabled != rewind_manager.is_enabled() {
+            rewind_manager.clear();
         }
     }
 
+    fn set_rewind_running(&mut self, running: bool) {
+        self.emulator_mut().rewind_manager_mut().set_running(running);
+    }
+
     fn can_rewind(&self) -> bool {
-        !self.emulator_ref().rewind_manager_ref().buffer.is_empty()
+        self.emulator_ref().rewind_manager_ref().can_rewind()
     }
 }
 
@@ -362,7 +366,7 @@ pub trait StateIo: EmulatorCore {
     fn load_state(&mut self, slot: usize) -> Result<(), Error> {
         let bytes = read(self.state_path(slot)?)?;
 
-        self.emulator_mut().load_state(&bytes)
+        self.emulator_mut().restore(bytes)
     }
 
     fn current_save_states(&self) -> Vec<Option<PathBuf>> {
@@ -528,19 +532,18 @@ pub trait Cycles {
     }
 }
 
-pub trait Rewind: State + Cycles {
+pub trait Rewind: State {
     fn rewind_manager_ref(&self) -> &RewindManager;
 
     fn rewind_manager_mut(&mut self) -> &mut RewindManager;
 
     fn snapshot(&self) -> Result<Vec<u8>, Error>;
 
-    fn rewind_cycles(&self) -> u64 {
-        self.elapsed_cycles()
-    }
-
     fn restore(&mut self, buffer: Vec<u8>) -> Result<(), Error> {
-        self.load_state(&buffer)
+        self.load_state(&buffer)?;
+        self.rewind_manager_mut().clear();
+
+        Ok(())
     }
 
     fn rewind_occupancy(&self) -> (usize, usize, usize) {
@@ -548,25 +551,20 @@ pub trait Rewind: State + Cycles {
     }
 
     fn capture_rewind(&mut self) {
-        let cycles = self.rewind_cycles();
-        if self.rewind_manager_ref().should_capture(cycles)
+        if self.rewind_manager_mut().should_capture()
             && let Ok(state) = self.snapshot()
         {
-            self.rewind_manager_mut().push(cycles, state);
+            self.rewind_manager_mut().push(state);
         }
     }
 
     fn rewind(&mut self, count: usize) -> Option<f64> {
-        let current = self.rewind_cycles();
-        let (state, snapshot_cycles) = self.rewind_manager_mut().pop_n(count)?;
+        let (state, elapsed_time) = self.rewind_manager_mut().pop_n(count)?;
 
         self.load_state(&state).ok()?;
+        self.rewind_manager_mut().reset_timer();
 
-        // a slot load or lua restore can result in newer snapshots in the
-        // buffer than the current cycle, prevent underflow
-        let rewound_cycles = current.saturating_sub(snapshot_cycles as u64);
-
-        Some(rewound_cycles as f64 / self.clock_rate())
+        Some(elapsed_time.as_secs_f64())
     }
 }
 

@@ -104,6 +104,11 @@ async fn main() {
 
         detect_hot_keys(&mut session, &mut ui_state);
 
+        let running = session.is_running() && !session.rewind_in_action;
+        if let Some(emulator) = &mut session.emulator {
+            emulator.set_rewind_running(running);
+        }
+
         match session.state {
             EmulatorState::RomSelection => {
                 if session.rom_dialog.is_none() {

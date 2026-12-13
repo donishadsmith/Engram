@@ -70,8 +70,9 @@ emulator.speed(speed)
     - options are 0.25, 0.50, 0.75, 1.0 to 10.0
 emulator.volume(volume)
     - volume is an integer value from 0 to 100
-emulator.rewind(seconds): rewinds roughly that many seconds (default 1)
-    - returns the actual seconds rewound or nil if there is no history
+emulator.rewind(seconds): rewinds approximately the requested number of seconds (default 1)
+    - selects the closest available snapshot
+    - returns the actual seconds rewound or nil if there is no earlier state
     - rewind must be enabled for the system in Settings
 emulator.rewind_occupancy()
     - returns the current rewind buffer length, the max capacity the buffer can hold,
@@ -977,9 +978,7 @@ impl ScriptEngine {
 
             emulator.set(
                 "rewind",
-                scope.create_function(|_, seconds: Option<usize>| {
-                    Ok(target.borrow_mut().rewind(seconds.unwrap_or(1)))
-                })?,
+                scope.create_function(|_, steps: Option<usize>| Ok(target.borrow_mut().rewind(steps.unwrap_or(1))))?,
             )?;
 
             emulator.set(

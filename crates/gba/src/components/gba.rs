@@ -78,7 +78,7 @@ impl GBA {
             cycle_manager: CycleManager::default(),
             force_buffer_change: false,
             force_screen_update: false,
-            rewind_manager: RewindManager::new(GBA_CLOCK_SPEED as u64),
+            rewind_manager: RewindManager::new(),
         }
     }
 

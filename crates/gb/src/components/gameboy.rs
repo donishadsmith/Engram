@@ -64,7 +64,7 @@ impl GameBoy {
             rumble_strength: 0.0,
             cycle_manager: CycleManager::default(),
             force_screen_update: false,
-            rewind_manager: RewindManager::new(GB_CLOCK_SPEED as u64),
+            rewind_manager: RewindManager::new(),
         }
     }
 
@@ -310,16 +310,6 @@ impl Rewind for GameBoy {
 
     fn snapshot(&self) -> Result<Vec<u8>, Error> {
         self.save_state()
-    }
-
-    fn rewind_cycles(&self) -> u64 {
-        let double_speed = self.cpu.bus.key_register.is_set(7);
-
-        if double_speed {
-            self.cpu.bus.t_cycles / 2
-        } else {
-            self.cpu.bus.t_cycles
-        }
     }
 }
 

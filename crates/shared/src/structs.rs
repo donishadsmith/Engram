@@ -1,5 +1,6 @@
 use std::{
     collections::{HashMap, VecDeque},
+    mem::take,
     path::PathBuf,
     sync::mpsc::{self, Receiver, TryRecvError},
     thread::spawn,
@@ -302,49 +303,83 @@ impl Default for WatchpointManager {
 }
 
 pub struct RewindManager {
-    pub buffer: VecDeque<(u64, Vec<u8>)>,
+    pub buffer: VecDeque<(Duration, Vec<u8>)>,
     pub capacity: usize,
-    interval: u64,
-    last_cycle: u64,
+    last_update: Option<Instant>,
+    elapsed: Duration,
 }
 
 impl RewindManager {
-    pub fn new(interval: u64) -> Self {
+    pub fn new() -> Self {
         Self {
             buffer: VecDeque::with_capacity(300),
             capacity: 0,
-            interval,
-            last_cycle: 0,
+            last_update: Some(Instant::now()),
+            elapsed: Duration::ZERO,
         }
     }
 
-    pub fn should_capture(&self, cycles: u64) -> bool {
-        cycles < self.last_cycle || cycles >= self.last_cycle + self.interval
+    pub fn set_running(&mut self, running: bool) {
+        if running {
+            self.last_update.get_or_insert_with(Instant::now);
+        } else {
+            self.last_update = None;
+        }
     }
 
-    pub fn push(&mut self, cycles: u64, state: Vec<u8>) {
+    pub fn reset_timer(&mut self) {
+        if self.last_update.is_some() {
+            self.last_update = Some(Instant::now());
+        }
+    }
+
+    pub fn should_capture(&mut self) -> bool {
+        let Some(last_update) = &mut self.last_update else {
+            return false;
+        };
+
+        let now = Instant::now();
+        self.elapsed += now.duration_since(*last_update);
+        *last_update = now;
+
+        self.elapsed >= Duration::from_secs(1)
+    }
+
+    pub fn push(&mut self, state: Vec<u8>) {
         while self.buffer.len() >= self.capacity.max(1) {
             self.buffer.pop_front();
         }
 
-        self.buffer.push_back((cycles, state));
-        self.last_cycle = cycles;
+        self.buffer.push_back((take(&mut self.elapsed), state));
     }
 
-    pub fn pop_n(&mut self, count: usize) -> Option<(Vec<u8>, u64)> {
-        let mut last_state = None;
+    pub fn can_rewind(&self) -> bool {
+        self.buffer.len() > 1 || (!self.buffer.is_empty() && !self.elapsed.is_zero())
+    }
 
-        for _ in 0..count {
-            match self.buffer.pop_back() {
-                Some(pair) => last_state = Some(pair),
-                None => break,
-            }
+    pub fn pop_n(&mut self, count: usize) -> Option<(Vec<u8>, Duration)> {
+        if count == 0 || !self.can_rewind() {
+            return None;
         }
 
-        let (cycles, state) = last_state?;
-        self.last_cycle = cycles;
+        let target = Duration::from_secs(count as u64);
+        let mut rewound = take(&mut self.elapsed);
 
-        Some((state, cycles))
+        while rewound < target && self.buffer.len() > 1 {
+            let (duration, _) = self.buffer.back()?;
+            let next = rewound + *duration;
+
+            if !rewound.is_zero() && next.abs_diff(target) >= rewound.abs_diff(target) {
+                break;
+            }
+
+            self.buffer.pop_back();
+            rewound = next;
+        }
+
+        let (_, state) = self.buffer.back()?;
+
+        Some((state.clone(), rewound))
     }
 
     pub fn occupancy(&self) -> (usize, usize, usize) {
@@ -356,11 +391,17 @@ impl RewindManager {
     pub fn is_enabled(&self) -> bool {
         self.capacity != 0
     }
+
+    pub fn clear(&mut self) {
+        self.buffer.clear();
+        self.elapsed = Duration::ZERO;
+        self.reset_timer();
+    }
 }
 
 impl Default for RewindManager {
     fn default() -> Self {
-        RewindManager::new(u64::MAX)
+        RewindManager::new()
     }
 }
 
