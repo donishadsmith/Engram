@@ -2080,7 +2080,7 @@ dependencies = [
 
 [[package]]
 name = "shared"
-version = "0.2.32"
+version = "0.2.33"
 dependencies = [
  "arboard",
  "blip_buf",
