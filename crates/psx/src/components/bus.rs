@@ -277,8 +277,8 @@ impl Bus {
         match address {
             0x1F801070..0x1F801074 => T::read(self.istat, address),
             0x1F801074..0x1F801078 => T::read(self.imask, address),
-            0x1F801DAA => T::read(self.spu.attr as u32, address),
-            0x1F801DAE => T::read(self.spu.statx as u32, address),
+            0x1F801DAA => T::from_u32(self.spu.attr as u32),
+            0x1F801DAE => T::from_u32(self.spu.statx as u32),
             _ => T::ZERO,
         }
     }
@@ -309,11 +309,7 @@ impl Bus {
                 T::write_le_bytes(&mut self.bios, (address - 0x1FC00000) as usize, value)
             }
             0x1F801000..=0x1F801FFF => self.write_register::<T>(address, value),
-            0x1F802041 => {
-                //eprintln!("write hit");
-                self.post = (value.to_u32() as u8).get_bit_range(0..4)
-            }
-            0x1F801DAA => self.spu.attr = value.to_u32() as u16, // unpredictable things, cant assume modify write to target bytes some just overwrite the full register
+            0x1F802041 => self.post = (value.to_u32() as u8).get_bit_range(0..4),
             0xFFFE0130 => T::write(&mut self.bcc, address, value),
             _ => {}
         }
@@ -336,6 +332,10 @@ impl Bus {
                 self.istat &= interrupt_mask;
             }
             0x1F801074..0x1F801078 => T::write(&mut self.imask, address, value),
+            0x1F801DAA => {
+                self.spu.attr = value.to_u32() as u16; // unpredictable things, cant assume modify write to target bytes some just overwrite the full register
+                self.spu.reflect_to_statx();
+            }
             _ => {}
         }
     }

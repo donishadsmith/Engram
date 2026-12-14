@@ -16,13 +16,60 @@ fn test_psx_post() {
     assert_eq!(psx.bus.post, 0x07)
 }
 
-// set PSXTRACE="1" && cargo test test_psx_explore -p psx
+// $env:PSXTRACE="1"; cargo test -p psx test_psx_explore -- --ignored --nocapture
+/*
+CURRENT PC 800366AC; PC 800366B0; NEXT PC 800366B4; INSTRUCTION: BEQ r2, r0, #00000018 (24) (00010000010000000000000000000110); STEP: 1999828
+IO REGISTER READ: 1f801110
+IO REGISTER READ: 1f801110
+CURRENT PC 80036564; PC 80036568; NEXT PC 8003656C; INSTRUCTION: BNE r19, r2, #FFFFFFEC (-20) (00010110011000101111111111111011); STEP: 1999846
+CURRENT PC 8003656C; PC 80036570; NEXT PC 80036574; INSTRUCTION: BEQ r2, r0, #0000000C (12) (00010000010000000000000000000011); STEP: 1999848
+CURRENT PC 8003659C; PC 800365A0; NEXT PC 800365A4; INSTRUCTION: BNE r20, r16, #0000005C (92) (00010110100100000000000000010111); STEP: 1999858
+CURRENT PC 80038AB8; PC 80038ABC; NEXT PC 80038AC0; INSTRUCTION: BEQ r2, r0, #000000D8 (216) (00010000010000000000000000110110); STEP: 1999865
+CURRENT PC 800365B4; PC 800365B8; NEXT PC 800365BC; INSTRUCTION: BEQ r2, r0, #00000024 (36) (00010000010000000000000000001001); STEP: 1999871
+IO REGISTER READ: 1f801814
+CURRENT PC 800365D0; PC 800365D4; NEXT PC 800365D8; INSTRUCTION: BGEZ r3, #00000008 (8) (00000100011000010000000000000010); STEP: 1999878
+CURRENT PC 800366D4; PC 800366D8; NEXT PC 800366DC; INSTRUCTION: BEQ r0, r0, #FFFFFFC8 (-56) (00010000000000001111111111110010); STEP: 1999889
+IO REGISTER READ: 1f801814
+CURRENT PC 800366AC; PC 800366B0; NEXT PC 800366B4; INSTRUCTION: BEQ r2, r0, #00000018 (24) (00010000010000000000000000000110); STEP: 1999894
+IO REGISTER READ: 1f801110
+IO REGISTER READ: 1f801110
+CURRENT PC 80036564; PC 80036568; NEXT PC 8003656C; INSTRUCTION: BNE r19, r2, #FFFFFFEC (-20) (00010110011000101111111111111011); STEP: 1999912
+CURRENT PC 8003656C; PC 80036570; NEXT PC 80036574; INSTRUCTION: BEQ r2, r0, #0000000C (12) (00010000010000000000000000000011); STEP: 1999914
+CURRENT PC 8003659C; PC 800365A0; NEXT PC 800365A4; INSTRUCTION: BNE r20, r16, #0000005C (92) (00010110100100000000000000010111); STEP: 1999924
+CURRENT PC 80038AB8; PC 80038ABC; NEXT PC 80038AC0; INSTRUCTION: BEQ r2, r0, #000000D8 (216) (00010000010000000000000000110110); STEP: 1999931
+CURRENT PC 800365B4; PC 800365B8; NEXT PC 800365BC; INSTRUCTION: BEQ r2, r0, #00000024 (36) (00010000010000000000000000001001); STEP: 1999937
+IO REGISTER READ: 1f801814
+CURRENT PC 800365D0; PC 800365D4; NEXT PC 800365D8; INSTRUCTION: BGEZ r3, #00000008 (8) (00000100011000010000000000000010); STEP: 1999944
+CURRENT PC 800366D4; PC 800366D8; NEXT PC 800366DC; INSTRUCTION: BEQ r0, r0, #FFFFFFC8 (-56) (00010000000000001111111111110010); STEP: 1999955
+IO REGISTER READ: 1f801814
+CURRENT PC 800366AC; PC 800366B0; NEXT PC 800366B4; INSTRUCTION: BEQ r2, r0, #00000018 (24) (00010000010000000000000000000110); STEP: 1999960
+IO REGISTER READ: 1f801110
+IO REGISTER READ: 1f801110
+CURRENT PC 80036564; PC 80036568; NEXT PC 8003656C; INSTRUCTION: BNE r19, r2, #FFFFFFEC (-20) (00010110011000101111111111111011); STEP: 1999978
+CURRENT PC 8003656C; PC 80036570; NEXT PC 80036574; INSTRUCTION: BEQ r2, r0, #0000000C (12) (00010000010000000000000000000011); STEP: 1999980
+CURRENT PC 8003659C; PC 800365A0; NEXT PC 800365A4; INSTRUCTION: BNE r20, r16, #0000005C (92) (00010110100100000000000000010111); STEP: 1999990
+CURRENT PC 80038AB8; PC 80038ABC; NEXT PC 80038AC0; INSTRUCTION: BEQ r2, r0, #000000D8 (216) (00010000010000000000000000110110); STEP: 1999997
+
+SPU passed, new loop where kernel is checking for:
+
+https://problemkaputt.de/psxspx-gpu-status-register.htm
+1F801814h - GPUSTAT - GPU Status Register (R)
+
+https://psx-spx.consoledev.net/timers/
+timer 1, mapped at 0x1f801110 and clocked by either the system clock or the GPU's horizontal blank signal;
+
+so checking if gpu is ready
+
+Sequence:
+
+Boot -> Kernel Initialization (entails copying the fucntion dispatch table to RAM) -> Hardware Ready Checks (SPU -> GPU)
+*/
 #[ignore]
 #[test]
 fn test_psx_explore() {
     let mut psx = Psx::boot(0f64);
 
-    while psx.cpu.step < 200000 {
+    while psx.cpu.step < 2000000 {
         psx.run();
     }
 }
@@ -392,6 +439,7 @@ fn test_check_openbios_tty_jankily() {
 // common denominator id executing address at BFC04838
 
 /*
+running 1 test
 Letter: P; Step: 260906, Post: 5, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
 Letter: S; Step: 261146, Post: 5, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
 Letter: -; Step: 261386, Post: 5, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
@@ -542,6 +590,68 @@ Letter: 0; Step: 301360, Post: 6, Excecuting Address: BFC00468, PC: B0, Next PC:
 Letter: 4; Step: 301600, Post: 6, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
 Letter: 
 ; Step: 301883, Post: 6, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: C; Step: 1313129, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: u; Step: 1313369, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: r; Step: 1313609, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: r; Step: 1313849, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: e; Step: 1314089, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: n; Step: 1314329, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: t; Step: 1314569, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter:  ; Step: 1314809, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: h; Step: 1315049, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: e; Step: 1315289, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: a; Step: 1315529, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: p; Step: 1315769, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter:  ; Step: 1316009, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: s; Step: 1316249, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: t; Step: 1316489, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: a; Step: 1316729, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: r; Step: 1316969, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: t; Step: 1317209, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: :; Step: 1317449, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter:  ; Step: 1317689, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1318312, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: x; Step: 1318552, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 8; Step: 1318792, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1319032, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1319272, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 4; Step: 1319512, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: c; Step: 1319752, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 2; Step: 1319992, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: b; Step: 1320232, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1320472, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 
+; Step: 1320755, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: C; Step: 1321246, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: u; Step: 1321486, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: r; Step: 1321726, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: r; Step: 1321966, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: e; Step: 1322206, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: n; Step: 1322446, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: t; Step: 1322686, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter:  ; Step: 1322926, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: h; Step: 1323166, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: e; Step: 1323406, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: a; Step: 1323646, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: p; Step: 1323886, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter:  ; Step: 1324126, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: e; Step: 1324366, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: n; Step: 1324606, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: d; Step: 1324846, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: :; Step: 1325086, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter:  ; Step: 1325326, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1325949, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: x; Step: 1326189, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 8; Step: 1326429, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1326669, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1326909, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 4; Step: 1327149, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: c; Step: 1327389, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 2; Step: 1327629, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: c; Step: 1327869, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 0; Step: 1328109, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
+Letter: 
+; Step: 1328392, Post: 7, Excecuting Address: BFC00468, PC: B0, Next PC: 000000B4
 
 
 PS-X Realtime Kernel OpenBios - build id unknown.
@@ -549,6 +659,8 @@ Copyright (C) 2019-2026 PCSX-Redux authors.
 KERNEL SETUP!
 
 Configuration : EvCB    0x10            TCB     0x04
+Current heap start: 0x8004c2b0
+Current heap end: 0x8004c2c0
 */
 #[ignore]
 #[test]
@@ -556,7 +668,7 @@ fn test_check_openbios_tty_less_jankily() {
     let mut psx = Psx::boot(0f64);
     let mut chars: Vec<char> = Vec::new();
 
-    for step in (0..302539) {
+    for step in (0..2000000) {
         psx.run();
 
         if psx.cpu.registers.pc == 0xB0 && psx.cpu.registers.r[9] == 0x3D {

@@ -3,7 +3,7 @@ pub mod interpolate;
 use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
-use shared::{structs::GroupedRegisters, utils::{kilobytes, zero_arr}};
+use shared::{structs::GroupedRegisters, traits::BitOps, utils::{kilobytes, zero_arr}};
 
 
 /*
@@ -94,5 +94,10 @@ impl Spu {
             attr: 0,
             transfer_mode: TransferMode::Stop
         }
+    }
+
+    pub fn reflect_to_statx(&mut self) {
+        let lsb = self.attr.get_bit_range(0..6);
+        self.statx = (self.statx & !0x3F) | lsb;
     }
 }
