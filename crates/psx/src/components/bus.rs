@@ -14,7 +14,7 @@ use shared::{
     utils::{kilobytes, zero_arr},
 };
 
-use crate::{components::psx::Event, openbios::openbios::OPEN_BIOS};
+use crate::{components::{psx::Event, spu::Spu}, openbios::openbios::OPEN_BIOS};
 
 // gonna experiment with generic this time - https://github.com/simias/rustation-ng/blob/main/src/psx.rs
 // https://github.com/kaezrr/starpsx/blob/main/core/src/mem.rs
@@ -23,6 +23,49 @@ pub enum FetchType {
     Instruction,
     Data,
 }
+*/
+
+
+/*
+https://psx-spx.consoledev.net/unpredictablethings/#io-write-datasize
+
+Unpredictable Things
+Normally, I/O ports should be accessed only at their corresponding size (ie. 16bit read/write for 16bit ports), and of course, only existing memory and I/O addresses should be used. When not respecting these rules, some more or less (un-)predictable things may happen...
+
+I/O Write Datasize
+  Address               Content         W.8bit  W.16bit W.32bit
+  00000000h-00xFFFFFh   Main RAM        OK      OK      OK
+  1F800000h-1F8003FFh   Scratchpad      OK      OK      OK
+  1F801000h-1F801023h   MEMCTRL         (w32)   (w32)   OK
+  1F80104xh             SIO0_xxx        (w16)   OK      CROP
+  1F80105xh             SIO1_xxx        (w16)   OK      CROP
+  1F801060h-1F801063h   RAM_SIZE        (w32)   (w32)   OK        (with crash)
+  1F801070h-1F801077h   IRQCTRL         (w32)   (w32)   OK
+  1F8010x0h-1F8010x3h   DMAx.ADDR       (w32)   (w32)   OK
+  1F8010x4h-1F8010x7h   DMAx.LEN        OK      OK      OK
+  1F8010x8h-1F8010xFh   DMAx.CTRL/MIRR  (w32)   (w32)   OK
+  1F8010F0h-1F8010F7h   DMA.DPCR/DICR   (w32)   (w32)   OK
+  1F8010F8h-1F8010FFh   DMA.unknown     IGNORE  IGNORE  IGNORE
+  1F801100h-1F80110Bh   Timer 0         (w32)   (w32)   OK
+  1F801110h-1F80111Bh   Timer 1         (w32)   (w32)   OK
+  1F801120h-1F80112Bh   Timer 2         (w32)   (w32)   OK
+  1F801800h-1F801803h   CDROM           OK      ?       ?
+  1F801810h-1F801813h   GPU.GP0         ?       ?       OK
+  1F801814h-1F801817h   GPU.GP1         ?       ?       OK
+  1F801820h-1F801823h   MDEC.CMD/DTA    ?       ?       OK
+  1F801824h-1F801827h   MDEC.CTRL       ?       ?       OK
+  1F801C00h-1F801E7Fh   SPU             (i16)   OK      OK
+  1F801E80h-1F801FFFh   SPU.UNUSED      IGNORE  IGNORE  IGNORE
+  1F802020h-1F80202Fh   DUART           OK      ?       ?
+  1F802041h             POST            OK      ?       ?
+  FFFE0130h-FFFE0133h   CACHE.CTRL      (i32)   (i32)   OK
+Whereas,
+  OK    works
+  (w32) write full 32bits (left-shifted if address isn't word-aligned)
+  (w16) write full 16bits (left-shifted if address isn't halfword-aligned)
+  (i32) write full 32bits (ignored if address isn't word-aligned)
+  (i16) write full 16bits (ignored if address isn't halfword-aligned)
+  CROP  write only lower 16bit (and leave upper 16bit unchanged)
 */
 pub trait BusAccess: BitOps {
     const ACCESS_WIDTH: Width;
@@ -158,6 +201,7 @@ pub struct Bus {
     pub imask_copy: u32,
     // https://www.problemkaputt.de/psxspx-exp2-post-registers.htm
     pub post: u8,
+    pub spu: Spu,
 }
 
 impl Bus {
@@ -186,6 +230,7 @@ impl Bus {
             imask_copy: 0,
             istat_copy: 0,
             post: 0,
+            spu: Spu::new()
         }
     }
 
@@ -232,8 +277,8 @@ impl Bus {
         match address {
             0x1F801070..0x1F801074 => T::read(self.istat, address),
             0x1F801074..0x1F801078 => T::read(self.imask, address),
-            0x1F801DAE => T::from_u32(0b0000000000111111 as u32), /* Just here to get bios running since this is the */
-            // spu status register
+            0x1F801DAA => T::read(self.spu.attr as u32, address),
+            0x1F801DAE => T::read(self.spu.statx as u32, address),
             _ => T::ZERO,
         }
     }
@@ -268,6 +313,7 @@ impl Bus {
                 //eprintln!("write hit");
                 self.post = (value.to_u32() as u8).get_bit_range(0..4)
             }
+            0x1F801DAA => self.spu.attr = value.to_u32() as u16, // unpredictable things, cant assume modify write to target bytes some just overwrite the full register
             0xFFFE0130 => T::write(&mut self.bcc, address, value),
             _ => {}
         }

@@ -20,7 +20,7 @@ use crate::{
     utils::{get_halfword_shift, get_word_mask, zero_arr},
 };
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Debug)]
 pub struct GroupedRegisters<T: UnsignedInt> {
     pub registers: Box<[T]>,
     pub base_address: usize,

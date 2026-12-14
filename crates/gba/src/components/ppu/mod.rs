@@ -573,7 +573,7 @@ impl Ppu {
 
         let bg_map_pixel_y = (lcd_y + bg_scroll.y) % bg_screen_size.y;
         let tile_y = bg_map_pixel_y / 8;
-        let blocks_per_row = (bg_screen_size.x / 8) / 32;
+        let screen_blocks_per_row = (bg_screen_size.x / 8) / 32;
 
         let mut last_tile_x = usize::MAX;
         let mut tile_attributes = 0u16;
@@ -583,7 +583,7 @@ impl Ppu {
             let tile_x = bg_map_pixel_x / 8;
 
             if tile_x != last_tile_x {
-                let screen_block_offset = (tile_y / 32) * blocks_per_row + (tile_x / 32);
+                let screen_block_offset = (tile_y / 32) * screen_blocks_per_row + (tile_x / 32);
                 let screen_block_vram_index =
                     (screen_base_block + screen_block_offset) * 0x800 + ((tile_y % 32) * 32 + (tile_x % 32)) * 2;
                 tile_attributes = u16::from_le_bytes([
