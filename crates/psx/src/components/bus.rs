@@ -14,7 +14,10 @@ use shared::{
     utils::{kilobytes, zero_arr},
 };
 
-use crate::{components::{psx::Event, spu::Spu}, openbios::openbios::OPEN_BIOS};
+use crate::{
+    components::{psx::Event, spu::Spu},
+    openbios::openbios::OPEN_BIOS,
+};
 
 // gonna experiment with generic this time - https://github.com/simias/rustation-ng/blob/main/src/psx.rs
 // https://github.com/kaezrr/starpsx/blob/main/core/src/mem.rs
@@ -24,7 +27,6 @@ pub enum FetchType {
     Data,
 }
 */
-
 
 /*
 https://psx-spx.consoledev.net/unpredictablethings/#io-write-datasize
@@ -230,7 +232,7 @@ impl Bus {
             imask_copy: 0,
             istat_copy: 0,
             post: 0,
-            spu: Spu::new()
+            spu: Spu::new(),
         }
     }
 

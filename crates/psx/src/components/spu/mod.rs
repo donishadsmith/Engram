@@ -3,8 +3,11 @@ pub mod interpolate;
 use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
-use shared::{structs::GroupedRegisters, traits::BitOps, utils::{kilobytes, zero_arr}};
-
+use shared::{
+    structs::GroupedRegisters,
+    traits::BitOps,
+    utils::{kilobytes, zero_arr},
+};
 
 /*
   https://psx-spx.consoledev.net/soundprocessingunitspu/#spu-overview
@@ -48,11 +51,11 @@ pub struct Voice {
 
 impl Voice {
     fn new() -> Self {
-        Self { 
+        Self {
             registers: initialize_voice_registers(16, (0x1F801C00..=0x1F801D7F)),
             flags: [0; 24],
-            internal_registers: initialize_voice_registers(4, (0x1F801E00..=0x1F801E5F))
-        }  
+            internal_registers: initialize_voice_registers(4, (0x1F801E00..=0x1F801E5F)),
+        }
     }
 }
 
@@ -71,7 +74,7 @@ impl TransferMode {
             1 => TransferMode::ManualWrite,
             2 => TransferMode::DmaWrite,
             3 => TransferMode::DmaRead,
-            _ => unreachable!()
+            _ => unreachable!(),
         }
     }
 }
@@ -92,7 +95,7 @@ impl Spu {
             voice: Voice::new(),
             statx: 0,
             attr: 0,
-            transfer_mode: TransferMode::Stop
+            transfer_mode: TransferMode::Stop,
         }
     }
 
