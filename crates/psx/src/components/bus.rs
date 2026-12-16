@@ -15,7 +15,7 @@ use shared::{
 };
 
 use crate::{
-    components::{psx::Event, spu::Spu},
+    components::{gpu::Gpu, psx::Event, spu::Spu, timer::Timers},
     openbios::openbios::OPEN_BIOS,
 };
 
@@ -204,6 +204,8 @@ pub struct Bus {
     // https://www.problemkaputt.de/psxspx-exp2-post-registers.htm
     pub post: u8,
     pub spu: Spu,
+    pub gpu: Gpu,
+    pub timers: Timers,
 }
 
 impl Bus {
@@ -233,6 +235,8 @@ impl Bus {
             istat_copy: 0,
             post: 0,
             spu: Spu::new(),
+            gpu: Gpu::new(),
+            timers: Timers::new(),
         }
     }
 
@@ -281,6 +285,16 @@ impl Bus {
             0x1F801074..0x1F801078 => T::read(self.imask, address),
             0x1F801DAA => T::from_u32(self.spu.attr as u32),
             0x1F801DAE => T::from_u32(self.spu.statx as u32),
+            0x1F801814 => T::read(self.gpu.gp1, address),
+            0x1F801100 => T::from_u32(self.timers.timers[0].count),
+            0x1F801104 => T::from_u32(self.timers.timers[0].mode),
+            0x1F801108 => T::from_u32(self.timers.timers[0].comp),
+            0x1F801110 => T::from_u32(self.timers.timers[1].count),
+            0x1F801114 => T::from_u32(self.timers.timers[1].mode),
+            0x1F801118 => T::from_u32(self.timers.timers[1].comp),
+            0x1F801120 => T::from_u32(self.timers.timers[2].count),
+            0x1F801124 => T::from_u32(self.timers.timers[2].mode),
+            0x1F801128 => T::from_u32(self.timers.timers[2].comp),
             _ => T::ZERO,
         }
     }
@@ -338,6 +352,16 @@ impl Bus {
                 self.spu.attr = value.to_u32() as u16; // unpredictable things, cant assume modify write to target bytes some just overwrite the full register
                 self.spu.reflect_to_statx();
             }
+            0x1F801814 => {},
+            0x1F801100 => self.timers.timers[0].count = value.to_u32(),
+            0x1F801104 => self.timers.timers[0].mode = value.to_u32(),
+            0x1F801108 => self.timers.timers[0].comp = value.to_u32(),
+            0x1F801110 => self.timers.timers[1].count = value.to_u32(),
+            0x1F801114 => self.timers.timers[1].mode = value.to_u32(),
+            0x1F801118 => self.timers.timers[1].comp = value.to_u32(),
+            0x1F801120 => self.timers.timers[2].count = value.to_u32(),
+            0x1F801124 => self.timers.timers[2].mode = value.to_u32(),
+            0x1F801128 => self.timers.timers[2].comp = value.to_u32(),
             _ => {}
         }
     }
