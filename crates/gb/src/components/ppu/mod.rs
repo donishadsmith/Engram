@@ -187,7 +187,7 @@ impl Ppu {
             entered_hblank: false,
             is_cgb,
             frame: Frame {
-                pixels: Box::new([0; SCREEN_WIDTH * SCREEN_HEIGHT]),
+                pixels: vec![0; SCREEN_HEIGHT * SCREEN_WIDTH],
                 width: SCREEN_WIDTH,
                 height: SCREEN_HEIGHT,
                 pixel_format: if is_cgb {
@@ -198,9 +198,10 @@ impl Ppu {
                 scaling_method: ScalingMethod::Integer,
                 dimensions_changed: false,
                 buffer_changed: true,
+                pixel_format_changed: false,
             },
             frontend: Frame {
-                pixels: Box::new([0; SCREEN_WIDTH * SCREEN_HEIGHT]),
+                pixels: vec![0; SCREEN_HEIGHT * SCREEN_WIDTH],
                 width: SCREEN_WIDTH,
                 height: SCREEN_HEIGHT,
                 pixel_format: if is_cgb {
@@ -211,6 +212,7 @@ impl Ppu {
                 scaling_method: ScalingMethod::Integer,
                 dimensions_changed: false,
                 buffer_changed: true,
+                pixel_format_changed: false,
             },
             lcd_off_frame: false,
         }

@@ -40,8 +40,8 @@ https://problemkaputt.de/psxspx-unpredictable-things.htm
 pub struct Timer {
     pub id: u8,
     pub count: u32, // 0x1f801100 + 0x10*N: COUNT; 16-31 is garbage
-    pub mode: u32, // 0x1f801104 + 0x10*N: MODE
-    pub comp: u32, // 0x1f801108 + 0x10*N: COMP; 16-31 is garbage
+    pub mode: u32,  // 0x1f801104 + 0x10*N: MODE
+    pub comp: u32,  // 0x1f801108 + 0x10*N: COMP; 16-31 is garbage
 }
 
 impl Timer {

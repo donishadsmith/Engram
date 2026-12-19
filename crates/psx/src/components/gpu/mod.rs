@@ -1,4 +1,9 @@
 use serde::{Deserialize, Serialize};
+use shared::{
+    render::{Frame, PixelFormat, ScalingMethod},
+    traits::BitOps,
+    utils::{kilobytes, zero_arr},
+};
 
 /*
 https://jsgroth.dev/blog/posts/ps1-bare-minimum-gpu/
@@ -42,7 +47,6 @@ GPU Status Register
   29-30 DMD   DMA Direction               (0=Off, 1=WFNF, 2=WFEP, 3=RFFL)    ;GP1(04h).0-1
   31    ODE   Drawing even/odd lines in interlace mode (0=Even or Vblank, 1=Odd)
 */
-
 
 /*
 Relate to GIfTI:
@@ -98,17 +102,99 @@ enum Gp0State {
     RecievingVramData,
 }
 
+fn new_frame() -> Frame {
+    // just gonna allocate max dims of pixels upfront
+    let mut pixels = Vec::<u32>::with_capacity(640 * 480);
+    pixels.resize(256 * 240, 0);
+
+    Frame {
+        pixels,
+        width: 256,
+        height: 240,
+        pixel_format: PixelFormat::Rgb555,
+        scaling_method: ScalingMethod::Aspect(4, 3),
+        buffer_changed: true,
+        dimensions_changed: false,
+        pixel_format_changed: false,
+    }
+}
+
 #[derive(Deserialize, Serialize)]
 pub struct Gpu {
     pub gp1: u32,
+    pub frame: Frame,
+    pub frontend: Frame,
+    pub frame_ready: bool,
+    pub vram: Box<[u16]>,
 }
 
 impl Gpu {
     pub fn new() -> Self {
         Self {
-            gp1: (1 << 28) | (1 << 26),
+            gp1: 0x14802000,
+            vram: zero_arr(kilobytes(512)),
+            frame_ready: false,
+            frame: new_frame(),
+            frontend: new_frame(),
         }
     }
 
     pub fn write_gp0(&mut self, word: u32) {}
+
+    pub fn refresh_rate(&self) -> f64 {
+        /*
+        20    NPB   Video Mode                  (0=NTSC/60Hz, 1=PAL/50Hz)     ;GP1(08h).3
+        22    IRS   Vertical Interlace          (0=Off, 1=On)                 ;GP1(08h).5
+        */
+        match (self.gp1.is_set(20), self.gp1.is_set(22)) {
+            (false, false) => 59.826,
+            (false, true) => 59.940,
+            (true, true) => 50.0,
+            (true, false) => 49.761,
+        }
+    }
+
+    fn horizontal_resolution(&self) -> usize {
+        if self.gp1.is_set(16) {
+            368
+        } else {
+            match self.gp1.get_bit_range(17..19) {
+                0 => 256,
+                1 => 320,
+                2 => 512,
+                3 => 640,
+                _ => unreachable!(),
+            }
+        }
+    }
+
+    fn vertical_resolution(&self) -> usize {
+        if self.gp1.is_set(22) && self.gp1.is_set(19) {
+            480
+        } else {
+            240
+        }
+    }
+
+    fn screen_dimension(&self) -> (usize, usize) {
+        let width = self.horizontal_resolution();
+        let height = self.vertical_resolution();
+
+        (width, height)
+    }
+
+    fn color_depth(&self) -> PixelFormat {
+        match self.gp1.is_set(21) {
+            true => PixelFormat::Rgb888,
+            false => PixelFormat::Rgb555,
+        }
+    }
+
+    fn display_enabled(&self) -> bool {
+        self.gp1.is_clear(23)
+    }
+
+    fn reset(&mut self) {
+        self.gp1 = 0x14802000;
+    }
 }

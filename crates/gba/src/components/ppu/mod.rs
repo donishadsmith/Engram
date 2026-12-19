@@ -154,25 +154,27 @@ impl BgDebugInfo {
 
 fn debug_frames() -> [Frame; 4] {
     from_fn(|_| Frame {
-        pixels: Box::new([0; SCREEN_HEIGHT * SCREEN_WIDTH]),
+        pixels: vec![0; SCREEN_HEIGHT * SCREEN_WIDTH],
         width: SCREEN_WIDTH,
         height: SCREEN_HEIGHT,
         pixel_format: PixelFormat::Rgb555,
         scaling_method: ScalingMethod::Integer,
         dimensions_changed: false,
         buffer_changed: true,
+        pixel_format_changed: false,
     })
 }
 
 fn sprite_atlas() -> Frame {
     Frame {
-        pixels: Box::new([0; 1024 * 512]),
+        pixels: vec![0; 1024 * 512],
         width: 1024,
         height: 512,
         pixel_format: PixelFormat::Rgb555,
         scaling_method: ScalingMethod::Integer,
         buffer_changed: true,
         dimensions_changed: false,
+        pixel_format_changed: false,
     }
 }
 
@@ -244,22 +246,24 @@ impl Ppu {
             color_special_effects: GroupedRegisters::new(3, 0x4000050),
             vcount: 0,
             frontend: Frame {
-                pixels: Box::new([0; SCREEN_HEIGHT * SCREEN_WIDTH]),
+                pixels: vec![0; SCREEN_HEIGHT * SCREEN_WIDTH],
                 width: SCREEN_WIDTH,
                 height: SCREEN_HEIGHT,
                 pixel_format: PixelFormat::Rgb555,
                 scaling_method: ScalingMethod::Integer,
                 dimensions_changed: false,
                 buffer_changed: true,
+                pixel_format_changed: false,
             },
             frame: Frame {
-                pixels: Box::new([0; SCREEN_HEIGHT * SCREEN_WIDTH]),
+                pixels: vec![0; SCREEN_HEIGHT * SCREEN_WIDTH],
                 width: SCREEN_WIDTH,
                 height: SCREEN_HEIGHT,
                 pixel_format: PixelFormat::Rgb555,
                 scaling_method: ScalingMethod::Integer,
                 dimensions_changed: false,
                 buffer_changed: true,
+                pixel_format_changed: false,
             },
             debug_frontend: debug_frames(),
             debug_frame: debug_frames(),

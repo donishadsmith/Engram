@@ -352,7 +352,7 @@ impl Bus {
                 self.spu.attr = value.to_u32() as u16; // unpredictable things, cant assume modify write to target bytes some just overwrite the full register
                 self.spu.reflect_to_statx();
             }
-            0x1F801814 => {},
+            0x1F801814 => {}
             0x1F801100 => self.timers.timers[0].count = value.to_u32(),
             0x1F801104 => self.timers.timers[0].mode = value.to_u32(),
             0x1F801108 => self.timers.timers[0].comp = value.to_u32(),

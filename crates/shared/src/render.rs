@@ -21,13 +21,14 @@ pub enum ScalingMethod {
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Frame {
-    pub pixels: Box<[u32]>,
+    pub pixels: Vec<u32>,
     pub width: usize,
     pub height: usize,
     pub pixel_format: PixelFormat,
     pub scaling_method: ScalingMethod,
     pub buffer_changed: bool,
     pub dimensions_changed: bool,
+    pub pixel_format_changed: bool,
 }
 
 impl Frame {
@@ -44,19 +45,31 @@ impl Frame {
             self.buffer_changed = true;
             swap(&mut self.pixels, &mut frame.pixels);
         }
+
+        if self.pixel_format != frame.pixel_format {
+            self.pixel_format_changed = true;
+            swap(&mut self.pixel_format, &mut frame.pixel_format);
+        }
+    }
+
+    pub fn resize(&mut self, width: usize, height: usize) {
+        self.width = width;
+        self.height = height;
+        self.pixels.resize(width * height, 0);
     }
 }
 
 impl Default for Frame {
     fn default() -> Self {
         Self {
-            pixels: Box::new([0]),
+            pixels: Vec::new(),
             width: 0,
             height: 0,
             pixel_format: PixelFormat::Rgb555,
             scaling_method: ScalingMethod::Integer,
             buffer_changed: false,
             dimensions_changed: false,
+            pixel_format_changed: false,
         }
     }
 }
@@ -81,7 +94,7 @@ impl Screen {
     }
 
     pub fn update(&mut self, frame: &mut Frame) {
-        if !(frame.dimensions_changed || frame.buffer_changed) {
+        if !(frame.dimensions_changed || frame.buffer_changed || frame.pixel_format_changed) {
             return;
         }
 
@@ -96,7 +109,7 @@ impl Screen {
             self.texture.set_filter(FilterMode::Nearest);
         }
 
-        if frame.buffer_changed {
+        if frame.buffer_changed || frame.pixel_format_changed {
             for (pixel, out) in frame
                 .pixels
                 .iter()
@@ -111,6 +124,7 @@ impl Screen {
 
         frame.dimensions_changed = false;
         frame.buffer_changed = false;
+        frame.pixel_format_changed = false;
     }
 
     pub fn draw(&mut self, frame: &Frame, menu_height: f32) {
