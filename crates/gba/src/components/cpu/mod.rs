@@ -218,10 +218,27 @@ impl ProcessorMode {
 // https://www.gregorygaines.com/blog/decoding-the-arm7tdmi-instruction-set-game-boy-advance/
 // ***https://www.dwedit.org/files/ARM7TDMI.pdf - Page 30*** <- THIS IS THE ARM7TDMI DATA SHEET
 
+// are you shitting me? getting noticeably better 10x fps on best power efficiency was really as simple as not decoding
+// instructions with failed conditions?????? deadass???
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 enum FetchedInstruction {
     Arm(u32),
     Thumb(u16),
+}
+
+impl FetchedInstruction {
+    fn condition(self) -> Condition {
+        match self {
+            FetchedInstruction::Arm(instruction) => Condition::from_bits(instruction.get_bit_range(28..32) as u8),
+            FetchedInstruction::Thumb(instruction) => {
+                if instruction.get_bit_range(12..16) == 0b1101 && instruction.get_bit_range(8..12) != 0b1111 {
+                    Condition::from_bits(instruction.get_bit_range(8..12) as u8)
+                } else {
+                    Condition::Al
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
@@ -448,36 +465,36 @@ impl Registers {
 #[derive(Deserialize, Serialize)]
 struct Pipeline {
     fetched: Option<FetchedInstruction>,
-    decoded: Option<DecodedArm>,
+    pending: Option<FetchedInstruction>,
 }
 
 impl Pipeline {
     fn new() -> Self {
         Self {
             fetched: None,
-            decoded: None,
+            pending: None,
         }
     }
 
     fn flush(&mut self) {
         self.fetched = None;
-        self.decoded = None;
+        self.pending = None;
     }
 
-    fn advance(&mut self, new_fetch: FetchedInstruction) -> Option<DecodedArm> {
-        let executing = self.decoded.take();
-        self.decoded = self.fetched.take().map(decode);
+    fn advance(&mut self, new_fetch: FetchedInstruction) -> Option<FetchedInstruction> {
+        let executing = self.pending.take();
+        self.pending = self.fetched.take();
         self.fetched = Some(new_fetch);
 
         executing
     }
 
     fn full(&self) -> bool {
-        self.fetched.is_some() && self.decoded.is_some()
+        self.fetched.is_some() && self.pending.is_some()
     }
 }
 
-fn decode(opcode: FetchedInstruction) -> DecodedArm {
+fn decode(opcode: FetchedInstruction) -> ArmInstruction {
     match opcode {
         FetchedInstruction::Arm(word) => decode_arm(word),
         FetchedInstruction::Thumb(halfword) => decode_thumb(halfword),
@@ -584,27 +601,39 @@ impl Arm7tdmi {
         self.entered_idle_loop = false;
         self.idle_loop_cycles = None;
 
-        let decoded_instruction = self.advance_pipeline(bus);
+        let fetched_instruction = self.advance_pipeline(bus);
 
         // Assumes pc is +8 (arm) or +4 (thumb) aheah, essentially used to
         // to keep reversing the pipeline when the instruction wait bios command
         // is called
         let executing_address = self.registers.r[15].wrapping_sub(2 * self.registers.pc_offset());
 
-        let side_effect = match decoded_instruction {
-            Some(decoded_arm) => {
+        let side_effect = match fetched_instruction {
+            Some(instruction) => {
                 if let Some(trace) = &mut bus.trace {
                     trace.count += 1
                 }
 
-                bus.dump(format_args!(
-                    "EXECUTING ADDRESS={:08x}; CONDITION: {:?}, CURRENT INSTRUCTION: {:?}",
-                    executing_address, decoded_arm.condition, decoded_arm.instruction,
-                ));
-
                 self.instruction_executed = true;
-                if self.registers.condition_passed(decoded_arm.condition) {
-                    execute_arm(decoded_arm.instruction, &mut self.registers, bus)
+                let condition = instruction.condition();
+                if self.registers.condition_passed(condition) {
+                    match instruction {
+                        FetchedInstruction::Arm(word) if bus.trace.is_none() && is_arm_alu(word) => {
+                            arm_alu(word, &mut self.registers)
+                        }
+                        FetchedInstruction::Thumb(word) if bus.trace.is_none() && word < 0x4800 => {
+                            thumb_registers(word, &mut self.registers, bus)
+                        }
+                        _ => {
+                            let decoded_arm = decode(instruction);
+                            bus.dump(format_args!(
+                                "EXECUTING ADDRESS={:08x}; CONDITION: {:?} CURRENT INSTRUCTION: {:?}",
+                                executing_address, condition, decoded_arm,
+                            ));
+
+                            execute_arm(decoded_arm, &mut self.registers, bus)
+                        }
+                    }
                 } else {
                     None
                 }
@@ -650,7 +679,7 @@ impl Arm7tdmi {
         }
     }
 
-    fn advance_pipeline(&mut self, bus: &mut Bus) -> Option<DecodedArm> {
+    fn advance_pipeline(&mut self, bus: &mut Bus) -> Option<FetchedInstruction> {
         let access = self.next_fetch_access;
         self.next_fetch_access = AccessType::Sequential;
         let new_fetch = match self.registers.state() {
@@ -755,7 +784,7 @@ impl Arm7tdmi {
 
     pub fn next_executing_address(&self) -> u32 {
         let offset = self.registers.pc_offset();
-        if self.pipeline.decoded.is_some() {
+        if self.pipeline.pending.is_some() {
             self.registers.r[15].wrapping_sub(2 * offset)
         } else if self.pipeline.fetched.is_some() {
             self.registers.r[15].wrapping_sub(offset)

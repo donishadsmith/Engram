@@ -24,7 +24,7 @@ use crate::{
     },
 };
 
-pub const STATE_MAGIC_NAME: &[u8] = b"ENGRAMGBA4";
+pub const STATE_MAGIC_NAME: &[u8] = b"ENGRAMGBA5";
 pub const HBLANK_OFFSET: u64 = 1006;
 pub const CYCLES_PER_SCANLINE: u64 = 1232;
 pub const APU_SEQUENCER: u64 = 32768;

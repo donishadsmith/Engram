@@ -37,6 +37,8 @@ egui_dnd = "0.17"
 
 [profile.dev]
 opt-level = 2
+debug = true
+strip = false
 
 [profile.profiling]
 inherits = "release"
@@ -47,3 +49,4 @@ debug = true
 opt-level = 3
 lto = true
 codegen-units = 1
+strip = false

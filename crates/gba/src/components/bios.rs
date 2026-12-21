@@ -27,6 +27,32 @@ enum CpuSetMode {
     CpuSetFast,
 }
 
+// https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170#callercallee-saved-registers
+// note for x64 xmm6-xmm15 (128 bit simd) and "They must be saved and restored by a function that uses them"
+/*
+cargo asm -p gba --lib --no-color handle_swi | Select-Object -First 50
+        .seh_stackalloc 328
+        movaps xmmword ptr [rsp + 304], xmm15
+        .seh_savexmm xmm15, 304
+        movaps xmmword ptr [rsp + 288], xmm14
+        .seh_savexmm xmm14, 288
+        movaps xmmword ptr [rsp + 272], xmm13
+        .seh_savexmm xmm13, 272
+        movaps xmmword ptr [rsp + 256], xmm12
+        .seh_savexmm xmm12, 256
+        movaps xmmword ptr [rsp + 240], xmm11
+        .seh_savexmm xmm11, 240
+        movaps xmmword ptr [rsp + 224], xmm10
+        .seh_savexmm xmm10, 224
+        movaps xmmword ptr [rsp + 208], xmm9
+        .seh_savexmm xmm9, 208
+        movaps xmmword ptr [rsp + 192], xmm8
+        .seh_savexmm xmm8, 192
+        movaps xmmword ptr [rsp + 176], xmm7
+        .seh_savexmm xmm7, 176
+        movaps xmmword ptr [rsp + 160], xmm6
+*/
+#[inline(never)]
 pub fn handle_swi(function: u32, cpu: &mut Arm7tdmi, bus: &mut Bus) {
     // https://gbadev.net/gbadoc/bios.html
     // https://github.com/mgba-emu/mgba/blob/b54fc45b4ddab1c493122f6644f6d290dce319ce/src/gba/hle-bios.s#L69

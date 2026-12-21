@@ -158,6 +158,19 @@ fn data_processing(
         registers.r[rn as usize]
     };
 
+    complete_alu(registers, opcode, set_flags, rd, op1, op2, shifter_carry_out)
+}
+
+#[inline(always)]
+fn complete_alu(
+    registers: &mut Registers,
+    opcode: DataOp,
+    set_flags: bool,
+    rd: u8,
+    op1: u32,
+    op2: u32,
+    shifter_carry_out: Option<bool>,
+) -> Option<SideEffect> {
     let (result, n, z, c, v) = match opcode {
         DataOp::And
         | DataOp::Tst
@@ -258,6 +271,149 @@ fn data_processing(
     }
 
     None
+}
+
+#[inline]
+pub fn is_arm_alu(word: u32) -> bool {
+    let in_group = word.get_bit_range(26..28) == 0b00;
+
+    let special = word.get_bit_range(23..25) == 0b10 && word.is_clear(20);
+
+    let simple_operand = word.is_set(25) || word.is_clear(4);
+
+    in_group && !special && simple_operand
+}
+
+#[inline(always)]
+pub fn arm_alu(word: u32, registers: &mut Registers) -> Option<SideEffect> {
+    let opcode = DataOp::from_arm_bits(word.get_bit_range(21..25) as u8);
+    let set_flags = word.is_set(20);
+    let rn = word.get_bit_range(16..20) as usize;
+    let rd = word.get_bit_range(12..16) as u8;
+
+    let mut op1 = registers.r[rn];
+
+    let (op2, shifter_carry_out) = if word.is_set(25) {
+        if rn == 15 && registers.state() == ProcessorState::Thumb {
+            op1 &= !3;
+        }
+
+        let rotation = word.get_bit_range(8..12) * 2;
+        let value = word.get_bit_range(0..8).rotate_right(rotation);
+
+        (value, (rotation != 0).then_some(value.is_set(31)))
+    } else {
+        let rm = word.get_bit_range(0..4) as usize;
+        let shift_type = ShiftType::from_bits(word.get_bit_range(5..7) as u8);
+        let amount = word.get_bit_range(7..12) as u8;
+
+        registers.r[rm].shift_imm(shift_type, amount, registers.is_c_set())
+    };
+
+    complete_alu(registers, opcode, set_flags, rd, op1, op2, shifter_carry_out)
+}
+
+#[inline(always)]
+pub fn thumb_immediate(word: u16, registers: &mut Registers) -> Option<SideEffect> {
+    let opcode = DataOp::from_thumb_bits(word.get_bit_range(11..13) as u8);
+    let rd = word.get_bit_range(8..11) as u8;
+    let op1 = registers.r[rd as usize];
+    let op2 = u32::from(word.get_bit_range(0..8));
+
+    complete_alu(registers, opcode, true, rd, op1, op2, None)
+}
+
+#[inline(always)]
+pub fn thumb_registers(word: u16, registers: &mut Registers, bus: &mut Bus) -> Option<SideEffect> {
+    match word {
+        0x0000..=0x17FF => {
+            let rd = word.get_bit_range(0..3) as u8;
+            let rs = word.get_bit_range(3..6) as usize;
+            let amount = word.get_bit_range(6..11) as u8;
+            let kind = ShiftType::from_bits(word.get_bit_range(11..13) as u8);
+
+            let (value, carry) = registers.r[rs].shift_imm(kind, amount, registers.is_c_set());
+
+            complete_alu(registers, DataOp::Mov, true, rd, 0, value, carry)
+        }
+        0x1800..=0x1FFF => {
+            let rd = word.get_bit_range(0..3) as u8;
+            let rs = word.get_bit_range(3..6) as usize;
+            let n = word.get_bit_range(6..9);
+
+            let op2 = if word.is_set(10) {
+                u32::from(n)
+            } else {
+                registers.r[n as usize]
+            };
+
+            let opcode = if word.is_set(9) { DataOp::Sub } else { DataOp::Add };
+
+            complete_alu(registers, opcode, true, rd, registers.r[rs], op2, None)
+        }
+        0x2000..=0x3FFF => thumb_immediate(word, registers),
+        0x4000..=0x43FF => thumb_low_alu(word, registers, bus),
+        0x4400..=0x47FF => {
+            let rd = (word.get_bit_range(0..3) | (word.get_bit(7) << 3)) as u8;
+
+            let rs = word.get_bit_range(3..7) as u8;
+
+            let op1 = registers.r[rd as usize];
+            let op2 = registers.r[rs as usize];
+
+            match word.get_bit_range(8..10) {
+                0 => complete_alu(registers, DataOp::Add, false, rd, op1, op2, None),
+                1 => complete_alu(registers, DataOp::Cmp, true, rd, op1, op2, None),
+                2 => complete_alu(registers, DataOp::Mov, false, rd, 0, op2, None),
+                _ => Some(branch_and_exchange(registers, rs)),
+            }
+        }
+        _ => unreachable!(),
+    }
+}
+
+#[inline]
+fn thumb_low_alu(word: u16, registers: &mut Registers, bus: &mut Bus) -> Option<SideEffect> {
+    let rd = word.get_bit_range(0..3) as u8;
+    let rs = word.get_bit_range(3..6) as u8;
+
+    let op1 = registers.r[rd as usize];
+    let op2 = registers.r[rs as usize];
+
+    let opcode = match word.get_bit_range(6..10) {
+        0 => DataOp::And,
+        1 => DataOp::Eor,
+        5 => DataOp::Adc,
+        6 => DataOp::Sbc,
+        8 => DataOp::Tst,
+        9 => return complete_alu(registers, DataOp::Rsb, true, rd, op2, 0, None),
+        10 => DataOp::Cmp,
+        11 => DataOp::Cmn,
+        12 => DataOp::Orr,
+        13 => {
+            multiply(bus, registers, rd, rs, 0, rd, false, true);
+            return None;
+        }
+        14 => DataOp::Bic,
+        15 => DataOp::Mvn,
+        code @ (2..=4 | 7) => {
+            let kind = match code {
+                2 => ShiftType::LogicalLeft,
+                3 => ShiftType::LogicalRight,
+                4 => ShiftType::ArithmeticRight,
+                _ => ShiftType::RotateRight,
+            };
+
+            let (value, carry) = op1.shift_reg(kind, op2 as u8, registers.is_c_set());
+
+            bus.idle(1);
+
+            return complete_alu(registers, DataOp::Mov, true, rd, 0, value, carry);
+        }
+        _ => unreachable!(),
+    };
+
+    complete_alu(registers, opcode, true, rd, op1, op2, None)
 }
 
 fn mrs(registers: &mut Registers, rd: u8, use_spsr: bool) {
@@ -913,7 +1069,7 @@ mod tests {
     use super::*;
     use crate::components::{
         cpu::{
-            Condition, ProcessorMode,
+            ProcessorMode,
             arm::decode::{ArmInstruction, DataOp, decode_arm},
         },
         gamepak::BackupType,
@@ -929,16 +1085,15 @@ mod tests {
         let instruction: u32 = 0xe3b0102a;
         let decoded_arm = decode_arm(instruction);
 
-        assert_eq!(decoded_arm.condition, Condition::Al);
         assert!(matches!(
-            decoded_arm.instruction,
+            decoded_arm,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Mov,
                 ..
             }
         ));
 
-        let side_effect = execute_arm(decoded_arm.instruction, &mut registers, &mut bus);
+        let side_effect = execute_arm(decoded_arm, &mut registers, &mut bus);
         assert!(matches!(side_effect, None));
 
         assert_eq!(registers.r[1], 42);
@@ -969,28 +1124,28 @@ mod tests {
         let instruction: u32 = 0xe10f0000;
 
         let decoded_arm = decode_arm(instruction);
-        let _ = execute_arm(decoded_arm.instruction, &mut registers, &mut bus);
+        let _ = execute_arm(decoded_arm, &mut registers, &mut bus);
         assert_eq!(registers.r[0], registers.cpsr);
 
         // echo "bic r0, r0, #0x1F" | arm-none-eabi-as -mcpu=arm7tdmi -o x.o &&
         // arm-none-eabi-objdump -d x.o
         let instruction: u32 = 0xe3c0001f;
         let decoded_arm = decode_arm(instruction);
-        _ = execute_arm(decoded_arm.instruction, &mut registers, &mut bus);
+        _ = execute_arm(decoded_arm, &mut registers, &mut bus);
         assert_eq!(registers.r[0], 0);
 
         // echo "orr r0, r0, #0x1F" | arm-none-eabi-as -mcpu=arm7tdmi -o x.o &&
         // arm-none-eabi-objdump -d x.o Sys mode
         let instruction: u32 = 0xe380001f;
         let decoded_arm = decode_arm(instruction);
-        _ = execute_arm(decoded_arm.instruction, &mut registers, &mut bus);
+        _ = execute_arm(decoded_arm, &mut registers, &mut bus);
         assert_eq!(registers.r[0], 0x1F);
 
         // echo "msr cpsr, r0" | arm-none-eabi-as -mcpu=arm7tdmi -o x.o &&
         // arm-none-eabi-objdump -d x.o Sys mode
         let instruction: u32 = 0xe129f000;
         let decoded_arm = decode_arm(instruction);
-        _ = execute_arm(decoded_arm.instruction, &mut registers, &mut bus);
+        _ = execute_arm(decoded_arm, &mut registers, &mut bus);
         assert_eq!(registers.mode(), ProcessorMode::Sys);
         assert_eq!(registers.r[13], 0);
         assert_eq!(registers.banked_special_registers[5][0], 0xFFFFFFFF);
@@ -1005,7 +1160,7 @@ mod tests {
         // arm-none-eabi-objdump -d x.o
         let instruction = 0xe3a01065;
         let decoded_arm = decode_arm(instruction);
-        let _ = execute_arm(decoded_arm.instruction, &mut registers, &mut bus);
+        let _ = execute_arm(decoded_arm, &mut registers, &mut bus);
 
         assert_eq!(registers.r[1], 101);
         assert_eq!(registers.state(), ProcessorState::Arm);
@@ -1014,7 +1169,7 @@ mod tests {
         // arm-none-eabi-objdump -d x.o
         let instruction: u32 = 0xe12fff11;
         let decoded_arm = decode_arm(instruction);
-        let side_effect = execute_arm(decoded_arm.instruction, &mut registers, &mut bus);
+        let side_effect = execute_arm(decoded_arm, &mut registers, &mut bus);
 
         assert!(matches!(side_effect, Some(SideEffect::Branch(101))));
         assert_eq!(registers.state(), ProcessorState::Thumb);

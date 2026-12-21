@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 use shared::traits::BitOps;
 
-use crate::components::cpu::Condition;
-
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 pub enum DataOp {
     And,
@@ -25,7 +23,7 @@ pub enum DataOp {
 
 impl DataOp {
     // [24:21]
-    fn from_arm_bits(bits: u8) -> DataOp {
+    pub fn from_arm_bits(bits: u8) -> DataOp {
         match bits {
             0b0000 => DataOp::And,
             0b0001 => DataOp::Eor,
@@ -257,108 +255,81 @@ pub enum ArmInstruction {
     },
 }
 
-#[derive(PartialEq, Deserialize, Serialize)]
-pub struct DecodedArm {
-    pub condition: Condition,
-    pub instruction: ArmInstruction,
-}
-
-pub fn decode_arm(instruction: u32) -> DecodedArm {
-    let condition = Condition::from_bits(instruction.get_bit_range(28..32) as u8);
-
+pub fn decode_arm(instruction: u32) -> ArmInstruction {
     match instruction.get_bit_range(25..28) {
         0b000 | 0b001 => {
             if instruction.is_set(4) && instruction.is_set(7) && instruction.is_clear(25) {
                 if instruction.get_bit_range(5..7) != 0 {
                     if instruction.is_set(22) {
-                        return DecodedArm {
-                            condition,
-                            instruction: ArmInstruction::HalfwordDataTransfer {
-                                offset: HalfwordOffset::Immediate(
-                                    instruction.get_bit_range(0..4) as u8
-                                        | (instruction.get_bit_range(8..12) as u8) << 4,
-                                ),
-                                transfer_kind: TransferKind::from_bits(instruction.get_bit_range(5..7) as u8),
-                                rd: instruction.get_bit_range(12..16) as u8,
-                                rn: instruction.get_bit_range(16..20) as u8,
-                                write_back: instruction.is_set(21),
-                                addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
-                                transfer_action: if instruction.is_set(20) {
-                                    TransferAction::Load
-                                } else {
-                                    TransferAction::Store
-                                },
+                        return ArmInstruction::HalfwordDataTransfer {
+                            offset: HalfwordOffset::Immediate(
+                                instruction.get_bit_range(0..4) as u8 | (instruction.get_bit_range(8..12) as u8) << 4,
+                            ),
+                            transfer_kind: TransferKind::from_bits(instruction.get_bit_range(5..7) as u8),
+                            rd: instruction.get_bit_range(12..16) as u8,
+                            rn: instruction.get_bit_range(16..20) as u8,
+                            write_back: instruction.is_set(21),
+                            addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
+                            transfer_action: if instruction.is_set(20) {
+                                TransferAction::Load
+                            } else {
+                                TransferAction::Store
                             },
                         };
                     } else {
-                        return DecodedArm {
-                            condition,
-                            instruction: ArmInstruction::HalfwordDataTransfer {
-                                offset: HalfwordOffset::Register(instruction.get_bit_range(0..4) as u8),
-                                transfer_kind: TransferKind::from_bits(instruction.get_bit_range(5..7) as u8),
-                                rd: instruction.get_bit_range(12..16) as u8,
-                                rn: instruction.get_bit_range(16..20) as u8,
-                                write_back: instruction.is_set(21),
-                                addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
-                                transfer_action: if instruction.is_set(20) {
-                                    TransferAction::Load
-                                } else {
-                                    TransferAction::Store
-                                },
+                        return ArmInstruction::HalfwordDataTransfer {
+                            offset: HalfwordOffset::Register(instruction.get_bit_range(0..4) as u8),
+                            transfer_kind: TransferKind::from_bits(instruction.get_bit_range(5..7) as u8),
+                            rd: instruction.get_bit_range(12..16) as u8,
+                            rn: instruction.get_bit_range(16..20) as u8,
+                            write_back: instruction.is_set(21),
+                            addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
+                            transfer_action: if instruction.is_set(20) {
+                                TransferAction::Load
+                            } else {
+                                TransferAction::Store
                             },
                         };
                     }
                 }
 
                 if instruction.is_set(24) {
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::SingleDataSwap {
-                            rm: instruction.get_bit_range(0..4) as u8,
-                            rd: instruction.get_bit_range(12..16) as u8,
-                            rn: instruction.get_bit_range(16..20) as u8,
-                            swap_size: if instruction.is_set(22) {
-                                BitSize::Byte
-                            } else {
-                                BitSize::Word
-                            },
+                    return ArmInstruction::SingleDataSwap {
+                        rm: instruction.get_bit_range(0..4) as u8,
+                        rd: instruction.get_bit_range(12..16) as u8,
+                        rn: instruction.get_bit_range(16..20) as u8,
+                        swap_size: if instruction.is_set(22) {
+                            BitSize::Byte
+                        } else {
+                            BitSize::Word
                         },
                     };
                 }
 
                 if instruction.is_set(23) {
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::MultiplyLong {
-                            rm: instruction.get_bit_range(0..4) as u8,
-                            rs: instruction.get_bit_range(8..12) as u8,
-                            rdlo: instruction.get_bit_range(12..16) as u8,
-                            rdhi: instruction.get_bit_range(16..20) as u8,
-                            accumulate: instruction.is_set(21),
-                            set_flags: instruction.is_set(20),
-                            signed: instruction.is_set(22),
-                        },
+                    return ArmInstruction::MultiplyLong {
+                        rm: instruction.get_bit_range(0..4) as u8,
+                        rs: instruction.get_bit_range(8..12) as u8,
+                        rdlo: instruction.get_bit_range(12..16) as u8,
+                        rdhi: instruction.get_bit_range(16..20) as u8,
+                        accumulate: instruction.is_set(21),
+                        set_flags: instruction.is_set(20),
+                        signed: instruction.is_set(22),
                     };
                 } else {
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::Multiply {
-                            rm: instruction.get_bit_range(0..4) as u8,
-                            rs: instruction.get_bit_range(8..12) as u8,
-                            rn: instruction.get_bit_range(12..16) as u8,
-                            rd: instruction.get_bit_range(16..20) as u8,
-                            accumulate: instruction.is_set(21),
-                            set_flags: instruction.is_set(20),
-                        },
+                    return ArmInstruction::Multiply {
+                        rm: instruction.get_bit_range(0..4) as u8,
+                        rs: instruction.get_bit_range(8..12) as u8,
+                        rn: instruction.get_bit_range(12..16) as u8,
+                        rd: instruction.get_bit_range(16..20) as u8,
+                        accumulate: instruction.is_set(21),
+                        set_flags: instruction.is_set(20),
                     };
                 }
             } else {
                 if instruction.get_bit_range(4..28) == 0b000100101111111111110001 {
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::BranchExchange {
-                            rn: instruction.get_bit_range(0..4) as u8,
-                        },
+                    return ArmInstruction::BranchExchange {
+                        rn: instruction.get_bit_range(0..4) as u8,
                     };
                 }
 
@@ -372,13 +343,10 @@ pub fn decode_arm(instruction: u32) -> DecodedArm {
                         MsrSource::Register(instruction.get_bit_range(0..4) as u8)
                     };
 
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::Msr {
-                            source,
-                            use_spsr: instruction.is_set(22),
-                            field_mask: instruction.get_bit_range(16..20) as u8,
-                        },
+                    return ArmInstruction::Msr {
+                        source,
+                        use_spsr: instruction.is_set(22),
+                        field_mask: instruction.get_bit_range(16..20) as u8,
                     };
                 }
 
@@ -386,12 +354,9 @@ pub fn decode_arm(instruction: u32) -> DecodedArm {
                     && instruction.get_bit_range(16..22) == 0b001111
                     && instruction.get_bit_range(23..28) == 0b00010
                 {
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::Mrs {
-                            rd: instruction.get_bit_range(12..16) as u8,
-                            use_spsr: instruction.is_set(22),
-                        },
+                    return ArmInstruction::Mrs {
+                        rd: instruction.get_bit_range(12..16) as u8,
+                        use_spsr: instruction.is_set(22),
                     };
                 } else {
                     let operand2 = if instruction.is_clear(25) {
@@ -413,25 +378,19 @@ pub fn decode_arm(instruction: u32) -> DecodedArm {
                         }
                     };
 
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::DataProcessing {
-                            opcode: DataOp::from_arm_bits(instruction.get_bit_range(21..25) as u8),
-                            set_flags: instruction.is_set(20),
-                            rn: instruction.get_bit_range(16..20) as u8,
-                            rd: instruction.get_bit_range(12..16) as u8,
-                            operand2,
-                        },
+                    return ArmInstruction::DataProcessing {
+                        opcode: DataOp::from_arm_bits(instruction.get_bit_range(21..25) as u8),
+                        set_flags: instruction.is_set(20),
+                        rn: instruction.get_bit_range(16..20) as u8,
+                        rd: instruction.get_bit_range(12..16) as u8,
+                        operand2,
                     };
                 }
             }
         }
         0b010 | 0b011 => {
             if instruction.is_set(4) && instruction.is_set(25) {
-                DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::Undefined,
-                }
+                ArmInstruction::Undefined
             } else {
                 let offset = if instruction.is_set(25) {
                     SdtOffset::Register(ShiftedRegister {
@@ -443,70 +402,52 @@ pub fn decode_arm(instruction: u32) -> DecodedArm {
                     SdtOffset::Immediate(instruction.get_bit_range(0..12) as u16)
                 };
 
-                DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::SingleDataTransfer {
-                        rn: instruction.get_bit_range(16..20) as u8,
-                        rd: instruction.get_bit_range(12..16) as u8,
-                        transfer_action: if instruction.is_set(20) {
-                            TransferAction::Load
-                        } else {
-                            TransferAction::Store
-                        },
-                        write_back: instruction.is_set(21),
-                        transfer_size: if instruction.is_set(22) {
-                            BitSize::Byte
-                        } else {
-                            BitSize::Word
-                        },
-                        addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
-                        offset,
+                ArmInstruction::SingleDataTransfer {
+                    rn: instruction.get_bit_range(16..20) as u8,
+                    rd: instruction.get_bit_range(12..16) as u8,
+                    transfer_action: if instruction.is_set(20) {
+                        TransferAction::Load
+                    } else {
+                        TransferAction::Store
                     },
+                    write_back: instruction.is_set(21),
+                    transfer_size: if instruction.is_set(22) {
+                        BitSize::Byte
+                    } else {
+                        BitSize::Word
+                    },
+                    addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
+                    offset,
                 }
             }
         }
-        0b100 => DecodedArm {
-            condition,
-            instruction: ArmInstruction::BlockDataTransfer {
-                rn: instruction.get_bit_range(16..20) as u8,
-                transfer_action: if instruction.is_set(20) {
-                    TransferAction::Load
-                } else {
-                    TransferAction::Store
-                },
-                write_back: instruction.is_set(21),
-                psr: instruction.is_set(22),
-                addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
-                register_list: instruction.get_bit_range(0..16) as u16,
+        0b100 => ArmInstruction::BlockDataTransfer {
+            rn: instruction.get_bit_range(16..20) as u8,
+            transfer_action: if instruction.is_set(20) {
+                TransferAction::Load
+            } else {
+                TransferAction::Store
             },
+            write_back: instruction.is_set(21),
+            psr: instruction.is_set(22),
+            addressing_mode: AddressingMode::from_bits(instruction.get_bit_range(23..25) as u8),
+            register_list: instruction.get_bit_range(0..16) as u16,
         },
         0b101 => {
             let offset = (instruction.get_bit_range(0..24) << 8) as i32 >> 6; // section 4-8, shifted left by 2 bits and added to pc
-            DecodedArm {
-                condition,
-                instruction: ArmInstruction::Branch {
-                    link: instruction.is_set(24),
-                    offset,
-                },
+            ArmInstruction::Branch {
+                link: instruction.is_set(24),
+                offset,
             }
         }
-        0b110 => DecodedArm {
-            condition,
-            instruction: ArmInstruction::Undefined,
-        }, // No coprocessor on gba just replace with undegined
+        0b110 => ArmInstruction::Undefined, // No coprocessor on gba just replace with undegined
         0b111 => {
             if instruction.is_set(24) {
-                DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::SoftwareInterrupt {
-                        comment: instruction.get_bit_range(0..24) >> 16,
-                    },
+                ArmInstruction::SoftwareInterrupt {
+                    comment: instruction.get_bit_range(0..24) >> 16,
                 }
             } else {
-                DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::Undefined,
-                } // another coprocessor
+                ArmInstruction::Undefined // another coprocessor
             }
         }
         _ => unreachable!(),
@@ -523,7 +464,7 @@ mod tests {
         let instruction = decode_arm(multiply);
 
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::Multiply {
                 rm: 1,
                 rs: 2,
@@ -541,7 +482,7 @@ mod tests {
         let instruction = decode_arm(multiply_long);
 
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::MultiplyLong {
                 rm: 2,
                 rs: 3,
@@ -560,7 +501,7 @@ mod tests {
         let instruction = decode_arm(single_data_swap);
 
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::SingleDataSwap {
                 rm: 1,
                 rd: 0,
@@ -575,10 +516,7 @@ mod tests {
         let branch_and_exchange = 0b1110_0001_0010_1111_1111_1111_0001_0000;
         let instruction = decode_arm(branch_and_exchange);
 
-        assert!(matches!(
-            instruction.instruction,
-            ArmInstruction::BranchExchange { rn: 0 }
-        ))
+        assert!(matches!(instruction, ArmInstruction::BranchExchange { rn: 0 }))
     }
 
     #[test]
@@ -587,7 +525,7 @@ mod tests {
         let instruction = decode_arm(register_offset);
 
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::HalfwordDataTransfer {
                 offset: HalfwordOffset::Register(3),
                 rn: 2,
@@ -602,7 +540,7 @@ mod tests {
         let immediate_offset: u32 = 0b1110_0001_1101_0010_0001_0000_1011_0011;
         let instruction = decode_arm(immediate_offset);
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::HalfwordDataTransfer {
                 offset: HalfwordOffset::Immediate(3),
                 rn: 2,
@@ -621,7 +559,7 @@ mod tests {
         let instruction = decode_arm(single_data_transfer);
 
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::SingleDataTransfer {
                 offset: SdtOffset::Immediate(4),
                 rn: 1,
@@ -638,7 +576,7 @@ mod tests {
     fn test_undefined() {
         let undefined = 0b1110_0110_0000_0000_0000_0000_0001_0000;
         let instruction = decode_arm(undefined);
-        assert!(matches!(instruction.instruction, ArmInstruction::Undefined));
+        assert!(matches!(instruction, ArmInstruction::Undefined));
 
         let coprocessors: [u32; 3] = [
             0b1110_1101_1001_0001_0000_1111_0000_0000,
@@ -648,7 +586,7 @@ mod tests {
 
         for i in coprocessors {
             let instruction = decode_arm(i);
-            assert!(matches!(instruction.instruction, ArmInstruction::Undefined));
+            assert!(matches!(instruction, ArmInstruction::Undefined));
         }
     }
 
@@ -658,7 +596,7 @@ mod tests {
         let instruction = decode_arm(block_data_transfer);
 
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::BlockDataTransfer {
                 rn: 13,
                 write_back: true,
@@ -673,17 +611,14 @@ mod tests {
     #[test]
     fn test_branch() {
         let branch = 0b1110_1011_0000_0000_0000_0000_0000_0010;
-        assert_eq!(
-            decode_arm(branch).instruction,
-            ArmInstruction::Branch { link: true, offset: 8 }
-        );
+        assert_eq!(decode_arm(branch), ArmInstruction::Branch { link: true, offset: 8 });
     }
 
     #[test]
     fn test_branch_decrement_pc() {
         let branch = 0b1110_1010_1111_1111_1111_1111_1111_1100;
         assert_eq!(
-            decode_arm(branch).instruction,
+            decode_arm(branch),
             ArmInstruction::Branch {
                 link: false,
                 offset: -16
@@ -696,10 +631,7 @@ mod tests {
         let software_interrupt = 0b1110_1111_0000_1000_0000_0000_0000_0000;
         let instruction = decode_arm(software_interrupt);
 
-        assert_eq!(
-            instruction.instruction,
-            ArmInstruction::SoftwareInterrupt { comment: 8 }
-        );
+        assert_eq!(instruction, ArmInstruction::SoftwareInterrupt { comment: 8 });
     }
 
     #[test]
@@ -708,7 +640,7 @@ mod tests {
         let instruction = decode_arm(data_processing);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Add,
                 set_flags: false,
@@ -728,7 +660,7 @@ mod tests {
         let mrs = 0b1110_0001_0000_1111_0000_0000_0000_0000;
         let instruction = decode_arm(mrs);
 
-        assert_eq!(instruction.instruction, ArmInstruction::Mrs { rd: 0, use_spsr: false });
+        assert_eq!(instruction, ArmInstruction::Mrs { rd: 0, use_spsr: false });
     }
 
     #[test]
@@ -737,7 +669,7 @@ mod tests {
         let instruction = decode_arm(msr);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::Msr {
                 source: MsrSource::Register(0),
                 use_spsr: false,
@@ -752,7 +684,7 @@ mod tests {
         let instruction = decode_arm(msr);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::Msr {
                 source: MsrSource::Immediate {
                     value: 0b11110000,
@@ -770,7 +702,7 @@ mod tests {
         let instruction = decode_arm(data_processing);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Add,
                 set_flags: false,
@@ -791,7 +723,7 @@ mod tests {
         // arm-none-eabi-objdump -d x.o
         let instruction = decode_arm(0xe121f001);
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::Msr {
                 source: MsrSource::Register(1),
                 use_spsr: false,

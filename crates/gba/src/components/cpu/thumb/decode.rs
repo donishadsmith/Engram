@@ -1,11 +1,8 @@
 use shared::traits::BitOps;
 
-use crate::components::cpu::{
-    Condition,
-    arm::decode::{
-        AddressingMode, ArmInstruction, BitSize, DataOp, DecodedArm, HalfwordOffset, Operand2, SdtOffset, ShiftAmount,
-        ShiftType, ShiftedRegister, ThumbBranchType, TransferAction, TransferKind,
-    },
+use crate::components::cpu::arm::decode::{
+    AddressingMode, ArmInstruction, BitSize, DataOp, HalfwordOffset, Operand2, SdtOffset, ShiftAmount, ShiftType,
+    ShiftedRegister, ThumbBranchType, TransferAction, TransferKind,
 };
 
 fn thumb_dp(opcode: DataOp, rn: u8, rd: u8, set_flags: bool, operand2: Operand2) -> ArmInstruction {
@@ -23,9 +20,7 @@ fn thumb_dp(opcode: DataOp, rn: u8, rd: u8, set_flags: bool, operand2: Operand2)
 // of arm anyway Probably fold that the bl instrucion into arm, based on
 // programmers model 3-8, in thumb state only the branch instruction is capable
 // of conditional execution - this is the conditional branch
-pub fn decode_thumb(instruction: u16) -> DecodedArm {
-    let condition = Condition::Al;
-
+pub fn decode_thumb(instruction: u16) -> ArmInstruction {
     match instruction.get_bit_range(13..16) {
         0b000 => {
             if instruction.is_set(11) && instruction.is_set(12) {
@@ -57,38 +52,32 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                     operand2,
                 );
 
-                return DecodedArm { condition, instruction };
+                return instruction;
             } else {
                 // format 1
-                return DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::DataProcessing {
-                        opcode: DataOp::Mov,
-                        set_flags: true,
-                        rn: 0, // Move ignores rn
-                        rd: instruction.get_bit_range(0..3) as u8,
-                        operand2: Operand2::Register(ShiftedRegister {
-                            rm: instruction.get_bit_range(3..6) as u8,
-                            shift_type: ShiftType::from_bits(instruction.get_bit_range(11..13) as u8),
-                            shift_amount: ShiftAmount::Immediate((instruction.get_bit_range(6..11)) as u8),
-                        }),
-                    },
+                return ArmInstruction::DataProcessing {
+                    opcode: DataOp::Mov,
+                    set_flags: true,
+                    rn: 0, // Move ignores rn
+                    rd: instruction.get_bit_range(0..3) as u8,
+                    operand2: Operand2::Register(ShiftedRegister {
+                        rm: instruction.get_bit_range(3..6) as u8,
+                        shift_type: ShiftType::from_bits(instruction.get_bit_range(11..13) as u8),
+                        shift_amount: ShiftAmount::Immediate((instruction.get_bit_range(6..11)) as u8),
+                    }),
                 };
             }
         }
         0b001 => {
             // format 3
-            return DecodedArm {
-                condition,
-                instruction: ArmInstruction::DataProcessing {
-                    opcode: DataOp::from_thumb_bits(instruction.get_bit_range(11..13) as u8),
-                    set_flags: true,
-                    rn: instruction.get_bit_range(8..11) as u8,
-                    rd: instruction.get_bit_range(8..11) as u8,
-                    operand2: Operand2::Immediate {
-                        value: instruction.get_bit_range(0..8) as u8,
-                        rotate: 0,
-                    },
+            return ArmInstruction::DataProcessing {
+                opcode: DataOp::from_thumb_bits(instruction.get_bit_range(11..13) as u8),
+                set_flags: true,
+                rn: instruction.get_bit_range(8..11) as u8,
+                rd: instruction.get_bit_range(8..11) as u8,
+                operand2: Operand2::Immediate {
+                    value: instruction.get_bit_range(0..8) as u8,
+                    rotate: 0,
                 },
             };
         }
@@ -102,43 +91,37 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                     } else {
                         (TransferAction::Load, TransferKind::from_bits(sh))
                     };
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::HalfwordDataTransfer {
-                            offset: HalfwordOffset::Register(instruction.get_bit_range(6..9) as u8),
-                            transfer_kind,
-                            rd: instruction.get_bit_range(0..3) as u8,
-                            rn: instruction.get_bit_range(3..6) as u8,
-                            write_back: false,
-                            addressing_mode: AddressingMode::IncrementBefore,
-                            transfer_action,
-                        },
+                    return ArmInstruction::HalfwordDataTransfer {
+                        offset: HalfwordOffset::Register(instruction.get_bit_range(6..9) as u8),
+                        transfer_kind,
+                        rd: instruction.get_bit_range(0..3) as u8,
+                        rn: instruction.get_bit_range(3..6) as u8,
+                        write_back: false,
+                        addressing_mode: AddressingMode::IncrementBefore,
+                        transfer_action,
                     };
                 } else {
                     // format 7
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::SingleDataTransfer {
-                            rn: instruction.get_bit_range(3..6) as u8,
-                            rd: instruction.get_bit_range(0..3) as u8,
-                            transfer_action: if instruction.is_set(11) {
-                                TransferAction::Load
-                            } else {
-                                TransferAction::Store
-                            },
-                            write_back: false,
-                            transfer_size: if instruction.is_set(10) {
-                                BitSize::Byte
-                            } else {
-                                BitSize::Word
-                            },
-                            addressing_mode: AddressingMode::IncrementBefore,
-                            offset: SdtOffset::Register(ShiftedRegister {
-                                rm: instruction.get_bit_range(6..9) as u8,
-                                shift_type: ShiftType::LogicalLeft,
-                                shift_amount: ShiftAmount::Immediate(0),
-                            }),
+                    return ArmInstruction::SingleDataTransfer {
+                        rn: instruction.get_bit_range(3..6) as u8,
+                        rd: instruction.get_bit_range(0..3) as u8,
+                        transfer_action: if instruction.is_set(11) {
+                            TransferAction::Load
+                        } else {
+                            TransferAction::Store
                         },
+                        write_back: false,
+                        transfer_size: if instruction.is_set(10) {
+                            BitSize::Byte
+                        } else {
+                            BitSize::Word
+                        },
+                        addressing_mode: AddressingMode::IncrementBefore,
+                        offset: SdtOffset::Register(ShiftedRegister {
+                            rm: instruction.get_bit_range(6..9) as u8,
+                            shift_type: ShiftType::LogicalLeft,
+                            shift_amount: ShiftAmount::Immediate(0),
+                        }),
                     };
                 }
             }
@@ -153,17 +136,14 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
 
             if instruction.is_set(11) {
                 // format 6
-                return DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::SingleDataTransfer {
-                        rn: 15,
-                        rd: instruction.get_bit_range(8..11) as u8,
-                        transfer_action: TransferAction::Load,
-                        write_back: false,
-                        transfer_size: BitSize::Word,
-                        addressing_mode: AddressingMode::IncrementBefore,
-                        offset: SdtOffset::Immediate(instruction.get_bit_range(0..8) << 2),
-                    },
+                return ArmInstruction::SingleDataTransfer {
+                    rn: 15,
+                    rd: instruction.get_bit_range(8..11) as u8,
+                    transfer_action: TransferAction::Load,
+                    write_back: false,
+                    transfer_size: BitSize::Word,
+                    addressing_mode: AddressingMode::IncrementBefore,
+                    offset: SdtOffset::Immediate(instruction.get_bit_range(0..8) << 2),
                 };
             } else {
                 if instruction.is_set(10) {
@@ -174,10 +154,7 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                     let opcode = instruction.get_bit_range(8..10) as u8;
 
                     if opcode == 0b11 {
-                        return DecodedArm {
-                            condition,
-                            instruction: ArmInstruction::BranchExchange { rn: rs as u8 },
-                        };
+                        return ArmInstruction::BranchExchange { rn: rs as u8 };
                     } else {
                         let instruction = match opcode {
                             0b00 => thumb_dp(DataOp::Add, rd, rd, false, unshifted_rs(rs)),
@@ -186,7 +163,7 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                             _ => unreachable!(),
                         };
 
-                        return DecodedArm { condition, instruction };
+                        return instruction;
                     }
                 } else {
                     // format 4
@@ -228,7 +205,7 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                         _ => unreachable!(),
                     };
 
-                    return DecodedArm { condition, instruction };
+                    return instruction;
                 }
             }
         }
@@ -241,56 +218,47 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                 (BitSize::Word, offset5 << 2)
             };
 
-            return DecodedArm {
-                condition,
-                instruction: ArmInstruction::SingleDataTransfer {
-                    rn: instruction.get_bit_range(3..6) as u8,
-                    rd: instruction.get_bit_range(0..3) as u8,
+            return ArmInstruction::SingleDataTransfer {
+                rn: instruction.get_bit_range(3..6) as u8,
+                rd: instruction.get_bit_range(0..3) as u8,
+                transfer_action: if instruction.is_set(11) {
+                    TransferAction::Load
+                } else {
+                    TransferAction::Store
+                },
+                write_back: false,
+                transfer_size,
+                addressing_mode: AddressingMode::IncrementBefore,
+                offset: SdtOffset::Immediate(offset),
+            };
+        }
+        0b100 => {
+            if instruction.is_set(12) {
+                return ArmInstruction::SingleDataTransfer {
+                    rn: 13,
+                    rd: instruction.get_bit_range(8..11) as u8,
                     transfer_action: if instruction.is_set(11) {
                         TransferAction::Load
                     } else {
                         TransferAction::Store
                     },
                     write_back: false,
-                    transfer_size,
+                    transfer_size: BitSize::Word,
                     addressing_mode: AddressingMode::IncrementBefore,
-                    offset: SdtOffset::Immediate(offset),
-                },
-            };
-        }
-        0b100 => {
-            if instruction.is_set(12) {
-                return DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::SingleDataTransfer {
-                        rn: 13,
-                        rd: instruction.get_bit_range(8..11) as u8,
-                        transfer_action: if instruction.is_set(11) {
-                            TransferAction::Load
-                        } else {
-                            TransferAction::Store
-                        },
-                        write_back: false,
-                        transfer_size: BitSize::Word,
-                        addressing_mode: AddressingMode::IncrementBefore,
-                        offset: SdtOffset::Immediate(instruction.get_bit_range(0..8) << 2),
-                    },
+                    offset: SdtOffset::Immediate(instruction.get_bit_range(0..8) << 2),
                 };
             } else {
-                return DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::HalfwordDataTransfer {
-                        offset: HalfwordOffset::Immediate((instruction.get_bit_range(6..11) as u8) << 1),
-                        transfer_kind: TransferKind::UnsignedHalfword,
-                        rd: instruction.get_bit_range(0..3) as u8,
-                        rn: instruction.get_bit_range(3..6) as u8,
-                        write_back: false,
-                        addressing_mode: AddressingMode::IncrementBefore,
-                        transfer_action: if instruction.is_set(11) {
-                            TransferAction::Load
-                        } else {
-                            TransferAction::Store
-                        },
+                return ArmInstruction::HalfwordDataTransfer {
+                    offset: HalfwordOffset::Immediate((instruction.get_bit_range(6..11) as u8) << 1),
+                    transfer_kind: TransferKind::UnsignedHalfword,
+                    rd: instruction.get_bit_range(0..3) as u8,
+                    rn: instruction.get_bit_range(3..6) as u8,
+                    write_back: false,
+                    addressing_mode: AddressingMode::IncrementBefore,
+                    transfer_action: if instruction.is_set(11) {
+                        TransferAction::Load
+                    } else {
+                        TransferAction::Store
                     },
                 };
             }
@@ -305,7 +273,7 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                 };
                 let instruction = thumb_dp(DataOp::Add, rn, instruction.get_bit_range(8..11) as u8, false, operand2);
 
-                return DecodedArm { condition, instruction };
+                return instruction;
             }
 
             if instruction.is_set(10) {
@@ -315,24 +283,22 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                 if instruction.is_set(8) {
                     register_list.set_bit(if load { 15 } else { 14 });
                 }
-                return DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::BlockDataTransfer {
-                        rn: 13,
-                        transfer_action: if load {
-                            TransferAction::Load
-                        } else {
-                            TransferAction::Store
-                        },
-                        write_back: true,
-                        psr: false,
-                        addressing_mode: if load {
-                            AddressingMode::IncrementAfter
-                        } else {
-                            AddressingMode::DecrementBefore
-                        },
-                        register_list,
+
+                return ArmInstruction::BlockDataTransfer {
+                    rn: 13,
+                    transfer_action: if load {
+                        TransferAction::Load
+                    } else {
+                        TransferAction::Store
                     },
+                    write_back: true,
+                    psr: false,
+                    addressing_mode: if load {
+                        AddressingMode::IncrementAfter
+                    } else {
+                        AddressingMode::DecrementBefore
+                    },
+                    register_list,
                 };
             } else {
                 // format 13
@@ -347,81 +313,60 @@ pub fn decode_thumb(instruction: u16) -> DecodedArm {
                 };
                 let instruction = thumb_dp(dataop, 13, 13, false, operand2);
 
-                return DecodedArm { condition, instruction };
+                return instruction;
             }
         }
         0b110 => {
             if instruction.is_clear(12) {
                 // format 15
-                return DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::BlockDataTransfer {
-                        rn: instruction.get_bit_range(8..11) as u8,
-                        transfer_action: if instruction.is_set(11) {
-                            TransferAction::Load
-                        } else {
-                            TransferAction::Store
-                        },
-                        write_back: true,
-                        psr: false,
-                        addressing_mode: AddressingMode::IncrementAfter,
-                        register_list: instruction.get_bit_range(0..8),
+                return ArmInstruction::BlockDataTransfer {
+                    rn: instruction.get_bit_range(8..11) as u8,
+                    transfer_action: if instruction.is_set(11) {
+                        TransferAction::Load
+                    } else {
+                        TransferAction::Store
                     },
+                    write_back: true,
+                    psr: false,
+                    addressing_mode: AddressingMode::IncrementAfter,
+                    register_list: instruction.get_bit_range(0..8),
                 };
             }
 
             if instruction.get_bit_range(8..12) == 0b1111 {
                 // format 17
-                return DecodedArm {
-                    condition,
-                    instruction: ArmInstruction::SoftwareInterrupt {
-                        comment: instruction.get_bit_range(0..8) as u32,
-                    },
+                return ArmInstruction::SoftwareInterrupt {
+                    comment: instruction.get_bit_range(0..8) as u32,
                 };
             } else {
                 // format 16
                 let offset = (((instruction.get_bit_range(0..8) as u32) << 24) as i32) >> 23;
-                return DecodedArm {
-                    condition: Condition::from_bits(instruction.get_bit_range(8..12) as u8),
-                    instruction: ArmInstruction::Branch { link: false, offset },
-                };
+                return ArmInstruction::Branch { link: false, offset };
             }
         }
         0b111 => {
             if instruction.is_set(12) {
                 if instruction.is_set(11) {
                     // format 19
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::ThumbBranch {
-                            branch_type: ThumbBranchType::Low,
-                            offset: (instruction.get_bit_range(0..11) as u32) << 1,
-                        },
+                    return ArmInstruction::ThumbBranch {
+                        branch_type: ThumbBranchType::Low,
+                        offset: (instruction.get_bit_range(0..11) as u32) << 1,
                     };
                 } else {
                     let offset = ((instruction.get_bit_range(0..11) as u32) << 21) as i32 >> 9;
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::ThumbBranch {
-                            branch_type: ThumbBranchType::High,
-                            offset: offset as u32,
-                        },
+                    return ArmInstruction::ThumbBranch {
+                        branch_type: ThumbBranchType::High,
+                        offset: offset as u32,
                     };
                 }
             } else {
                 // format 18
                 if instruction.is_set(11) {
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::Undefined,
-                    };
+                    return ArmInstruction::Undefined;
                 } else {
-                    return DecodedArm {
-                        condition,
-                        instruction: ArmInstruction::Branch {
-                            link: false,
-                            offset: ((instruction.get_bit_range(0..11) as u32) << 21) as i32 >> 20,
-                        },
+                    return ArmInstruction::Branch {
+                        link: false,
+                        offset: ((instruction.get_bit_range(0..11) as u32) << 21) as i32 >> 20,
                     };
                 }
             }
@@ -440,7 +385,7 @@ mod tests {
         let instruction = decode_thumb(format1);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Mov,
                 set_flags: true,
@@ -461,7 +406,7 @@ mod tests {
         let instruction = decode_thumb(format2);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Add,
                 set_flags: true,
@@ -482,7 +427,7 @@ mod tests {
         let instruction = decode_thumb(format3);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Cmp,
                 set_flags: true,
@@ -499,7 +444,7 @@ mod tests {
         let instruction = decode_thumb(format4);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Mov,
                 set_flags: true,
@@ -519,7 +464,7 @@ mod tests {
         let format5 = 0b0100011101110000;
         let instruction = decode_thumb(format5);
 
-        assert_eq!(instruction.instruction, ArmInstruction::BranchExchange { rn: 14 });
+        assert_eq!(instruction, ArmInstruction::BranchExchange { rn: 14 });
     }
 
     #[test]
@@ -528,7 +473,7 @@ mod tests {
         let instruction = decode_thumb(format6);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::SingleDataTransfer {
                 rn: 15,
                 rd: 3,
@@ -547,7 +492,7 @@ mod tests {
         let instruction = decode_thumb(format7);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::SingleDataTransfer {
                 rn: 1,
                 rd: 0,
@@ -570,7 +515,7 @@ mod tests {
         let instruction = decode_thumb(format8);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::HalfwordDataTransfer {
                 offset: HalfwordOffset::Register(3),
                 transfer_kind: TransferKind::UnsignedHalfword,
@@ -589,7 +534,7 @@ mod tests {
         let instruction = decode_thumb(format9);
 
         assert!(matches!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::SingleDataTransfer {
                 offset: SdtOffset::Immediate(4),
                 rn: 1,
@@ -605,7 +550,7 @@ mod tests {
         let instruction = decode_thumb(format10);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::HalfwordDataTransfer {
                 offset: HalfwordOffset::Immediate(6),
                 transfer_kind: TransferKind::UnsignedHalfword,
@@ -624,7 +569,7 @@ mod tests {
         let instruction = decode_thumb(format11);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::SingleDataTransfer {
                 rn: 13,
                 rd: 4,
@@ -643,7 +588,7 @@ mod tests {
         let instruction = decode_thumb(format12);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Add,
                 set_flags: false,
@@ -660,7 +605,7 @@ mod tests {
         let instruction = decode_thumb(format13);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::DataProcessing {
                 opcode: DataOp::Sub,
                 set_flags: false,
@@ -677,7 +622,7 @@ mod tests {
         let instruction = decode_thumb(format14);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::BlockDataTransfer {
                 rn: 13,
                 transfer_action: TransferAction::Store,
@@ -695,7 +640,7 @@ mod tests {
         let instruction = decode_thumb(format15);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::BlockDataTransfer {
                 rn: 1,
                 transfer_action: TransferAction::Store,
@@ -712,9 +657,8 @@ mod tests {
         let format16 = 0b1101000111111110;
         let instruction = decode_thumb(format16);
 
-        assert_eq!(instruction.condition, Condition::Ne);
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::Branch {
                 link: false,
                 offset: -4
@@ -727,10 +671,7 @@ mod tests {
         let format17 = 0b1101111100010010;
         let instruction = decode_thumb(format17);
 
-        assert_eq!(
-            instruction.instruction,
-            ArmInstruction::SoftwareInterrupt { comment: 18 }
-        );
+        assert_eq!(instruction, ArmInstruction::SoftwareInterrupt { comment: 18 });
     }
 
     #[test]
@@ -739,7 +680,7 @@ mod tests {
         let instruction = decode_thumb(format18);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::Branch {
                 link: false,
                 offset: -4,
@@ -753,7 +694,7 @@ mod tests {
         let instruction = decode_thumb(format19);
 
         assert_eq!(
-            instruction.instruction,
+            instruction,
             ArmInstruction::ThumbBranch {
                 branch_type: ThumbBranchType::High,
                 offset: 0xFFFFF000

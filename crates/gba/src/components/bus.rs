@@ -85,6 +85,16 @@ impl WaitState {
     }
 }
 
+fn compute_wait_cost(address: u32, waitcnt: u16, access_type: AccessType, width: u32) -> u8 {
+    let wait_state = WaitState::from_address(address);
+    let mut cycles = 1 + wait_state.cycles(waitcnt, access_type);
+    if width == 32 {
+        cycles += 1 + wait_state.cycles(waitcnt, AccessType::Sequential);
+    }
+
+    cycles
+}
+
 fn write_u8_modify_halfword(address: u32, mut halfword: u16, value: u8) -> u16 {
     if address.is_clear(0) {
         halfword.clear_bit_range(0..8);
@@ -377,8 +387,22 @@ impl Bus {
     }
 
     // ~ +20 fps
-    #[inline]
+    #[inline(always)]
     pub fn read_u16_fast(&mut self, address: u32, access_type: AccessType) -> u16 {
+        if address >> 24 == 0x03 && self.watchpoint_manager.queue.is_empty() {
+            let index = Bus::iwram_index(address & !1);
+            if access_type != AccessType::Lua {
+                self.scheduler.current += 1;
+            }
+
+            return u16::from_le_bytes(self.iwram[index..index + 2].try_into().unwrap());
+        }
+
+        self.read_u16_fast_outside_iwram(address, access_type)
+    }
+
+    #[inline(never)]
+    fn read_u16_fast_outside_iwram(&mut self, address: u32, access_type: AccessType) -> u16 {
         if self.watchpoint_manager.queue.is_empty() {
             match address >> 24 {
                 0x08..=0x0C if !(0x080000C0..0x080000D0).contains(&address) => {
@@ -386,22 +410,21 @@ impl Bus {
 
                     if let Some(bytes) = self.gamepak.rom.get(index..index + 2) {
                         let value = u16::from_le_bytes([bytes[0], bytes[1]]);
-                        self.cost(address, 16, access_type);
+
+                        if access_type != AccessType::Lua {
+                            self.scheduler.current += compute_wait_cost(address, self.waitcnt, access_type, 16) as u64;
+                        }
 
                         return value;
                     }
                 }
-                0x03 => {
-                    let index = Bus::iwram_index(address & !1);
-                    self.cost(address, 16, access_type);
-
-                    return u16::from_le_bytes([self.iwram[index], self.iwram[index + 1]]);
-                }
                 0x02 => {
                     let index = Bus::ewram_index(address & !1);
-                    self.cost(address, 16, access_type);
+                    if access_type != AccessType::Lua {
+                        self.scheduler.current += 3;
+                    }
 
-                    return u16::from_le_bytes([self.ewram[index], self.ewram[index + 1]]);
+                    return u16::from_le_bytes(self.ewram[index..index + 2].try_into().unwrap());
                 }
                 _ => {}
             }
@@ -423,7 +446,8 @@ impl Bus {
                 address.clear_bit(0);
             }
 
-            let little_endian = |arr: &[u8], index: usize| u16::from_le_bytes([arr[index], arr[index + 1]]);
+            let little_endian =
+                |arr: &[u8], index: usize| u16::from_le_bytes(arr[index..index + 2].try_into().unwrap());
 
             match shifted_address {
                 0x00 => (self.last_bios_fetch >> (8 * (address.get_bit_range(0..2)))) as u16,
@@ -487,7 +511,7 @@ impl Bus {
             return;
         }
 
-        let bytes = value.to_le_bytes();
+        let bytes: [u8; 2] = value.to_le_bytes();
 
         if address & !1 == 0x4000300 {
             if address.is_clear(0) {
@@ -508,29 +532,24 @@ impl Bus {
             0x00 => {}
             0x02 => {
                 let index = Bus::ewram_index(address);
-                self.ewram[index] = bytes[0];
-                self.ewram[index + 1] = bytes[1];
+                self.ewram[index..(index + 2)].copy_from_slice(&bytes);
             }
             0x03 => {
                 let index = Bus::iwram_index(address);
-                self.iwram[index] = bytes[0];
-                self.iwram[index + 1] = bytes[1];
+                self.iwram[index..(index + 2)].copy_from_slice(&bytes);
             }
             0x04 => self.write_register(address, value),
             0x05 => {
                 let index = Bus::palette_index(address);
-                self.ppu.palette_ram[index] = bytes[0];
-                self.ppu.palette_ram[index + 1] = bytes[1];
+                self.ppu.palette_ram[index..(index + 2)].copy_from_slice(&bytes);
             }
             0x06 => {
                 let index = Bus::vram_index(address);
-                self.ppu.vram[index] = bytes[0];
-                self.ppu.vram[index + 1] = bytes[1];
+                self.ppu.vram[index..(index + 2)].copy_from_slice(&bytes);
             }
             0x07 => {
                 let index = Bus::oam_index(address);
-                self.ppu.oam[index] = bytes[0];
-                self.ppu.oam[index + 1] = bytes[1];
+                self.ppu.oam[index..(index + 2)].copy_from_slice(&bytes);
             }
 
             0x08..=0x0D => {
@@ -543,8 +562,22 @@ impl Bus {
         }
     }
 
-    #[inline]
+    #[inline(always)]
     pub fn read_u32_fast(&mut self, address: u32, access_type: AccessType) -> u32 {
+        if address >> 24 == 0x03 && self.watchpoint_manager.queue.is_empty() {
+            let index = Bus::iwram_index(address & !3);
+            if access_type != AccessType::Lua {
+                self.scheduler.current += 1;
+            }
+
+            return u32::from_le_bytes(self.iwram[index..index + 4].try_into().unwrap());
+        }
+
+        self.read_u32_fast_outside_iwram(address, access_type)
+    }
+
+    #[inline(never)]
+    fn read_u32_fast_outside_iwram(&mut self, address: u32, access_type: AccessType) -> u32 {
         if self.watchpoint_manager.queue.is_empty() {
             match address >> 24 {
                 0x08..=0x0C if !(0x080000C0..0x080000D0).contains(&address) => {
@@ -552,32 +585,20 @@ impl Bus {
 
                     if let Some(bytes) = self.gamepak.rom.get(index..index + 4) {
                         let value = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
-                        self.cost(address, 32, access_type);
+                        if access_type != AccessType::Lua {
+                            self.scheduler.current += compute_wait_cost(address, self.waitcnt, access_type, 32) as u64;
+                        }
 
                         return value;
                     }
                 }
-                0x03 => {
-                    let index = Bus::iwram_index(address & !3);
-                    self.cost(address, 32, access_type);
-
-                    return u32::from_le_bytes([
-                        self.iwram[index],
-                        self.iwram[index + 1],
-                        self.iwram[index + 2],
-                        self.iwram[index + 3],
-                    ]);
-                }
                 0x02 => {
                     let index = Bus::ewram_index(address & !3);
-                    self.cost(address, 32, access_type);
+                    if access_type != AccessType::Lua {
+                        self.scheduler.current += 6;
+                    }
 
-                    return u32::from_le_bytes([
-                        self.ewram[index],
-                        self.ewram[index + 1],
-                        self.ewram[index + 2],
-                        self.ewram[index + 3],
-                    ]);
+                    return u32::from_le_bytes(self.ewram[index..index + 4].try_into().unwrap());
                 }
                 _ => {}
             }
@@ -597,9 +618,8 @@ impl Bus {
                 address.clear_bit_range(0..2);
             }
 
-            let little_endian = |arr: &[u8], index: usize| {
-                u32::from_le_bytes([arr[index], arr[index + 1], arr[index + 2], arr[index + 3]])
-            };
+            let little_endian =
+                |arr: &[u8], index: usize| u32::from_le_bytes(arr[index..index + 4].try_into().unwrap());
 
             match shifted_address {
                 0x00 => self.last_bios_fetch,
@@ -663,7 +683,7 @@ impl Bus {
             );
         }
 
-        let bytes = value.to_le_bytes();
+        let bytes: [u8; 4] = value.to_le_bytes();
         if address & !1 == 0x4000300 {
             if address.is_clear(0) {
                 self.postflg = value.get_bit_range(0..8) as u8;
@@ -683,17 +703,11 @@ impl Bus {
             0x00 => {}
             0x02 => {
                 let index = Bus::ewram_index(address);
-                self.ewram[index] = bytes[0];
-                self.ewram[index + 1] = bytes[1];
-                self.ewram[index + 2] = bytes[2];
-                self.ewram[index + 3] = bytes[3];
+                self.ewram[index..(index + 4)].copy_from_slice(&bytes);
             }
             0x03 => {
                 let index = Bus::iwram_index(address);
-                self.iwram[index] = bytes[0];
-                self.iwram[index + 1] = bytes[1];
-                self.iwram[index + 2] = bytes[2];
-                self.iwram[index + 3] = bytes[3];
+                self.iwram[index..(index + 4)].copy_from_slice(&bytes);
             }
             0x04 => {
                 self.write_register(address, u16::from_le_bytes([bytes[0], bytes[1]]));
@@ -701,24 +715,15 @@ impl Bus {
             }
             0x05 => {
                 let index = Bus::palette_index(address);
-                self.ppu.palette_ram[index] = bytes[0];
-                self.ppu.palette_ram[index + 1] = bytes[1];
-                self.ppu.palette_ram[index + 2] = bytes[2];
-                self.ppu.palette_ram[index + 3] = bytes[3];
+                self.ppu.palette_ram[index..(index + 4)].copy_from_slice(&bytes);
             }
             0x06 => {
                 let index = Bus::vram_index(address);
-                self.ppu.vram[index] = bytes[0];
-                self.ppu.vram[index + 1] = bytes[1];
-                self.ppu.vram[index + 2] = bytes[2];
-                self.ppu.vram[index + 3] = bytes[3];
+                self.ppu.vram[index..(index + 4)].copy_from_slice(&bytes);
             }
             0x07 => {
                 let index = Bus::oam_index(address);
-                self.ppu.oam[index] = bytes[0];
-                self.ppu.oam[index + 1] = bytes[1];
-                self.ppu.oam[index + 2] = bytes[2];
-                self.ppu.oam[index + 3] = bytes[3];
+                self.ppu.oam[index..(index + 4)].copy_from_slice(&bytes);
             }
 
             0x08..=0x0D => {
@@ -762,15 +767,7 @@ impl Bus {
                     1
                 }
             }
-            0x08..=0x0D => {
-                let wait_state = WaitState::from_address(address);
-                let mut cycles = 1 + wait_state.cycles(self.waitcnt, access_type);
-                if width == 32 {
-                    cycles += 1 + wait_state.cycles(self.waitcnt, AccessType::Sequential);
-                }
-
-                cycles
-            }
+            0x08..=0x0D => compute_wait_cost(address, self.waitcnt, access_type, width),
             0x0E | 0x0F => 1 + WaitState::SramWaitControl.cycles(self.waitcnt, access_type),
             _ => 1,
         };
