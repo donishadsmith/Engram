@@ -1,6 +1,6 @@
 # References
 
-Emulators, documentation, and guides that Engram relied on during development.
+Emulators, documentation, textbooks, and guides that Engram relied on during development.
 
 ## Emulators & Projects
 
@@ -113,6 +113,13 @@ Emulators, documentation, and guides that Engram relied on during development.
 - [Decoding the ARM7TDMI Instruction Set](https://www.gregorygaines.com/blog/decoding-the-arm7tdmi-instruction-set-game-boy-advance/) by Gregory Gaines
 - [ARM7TDMI multiplication by bmchtech](https://bmchtech.github.io/post/multiply/)
 - [ARM Architecture Fundamentals](https://www.youtube.com/watch?v=7LqPJGnBPMM)
+
+## Textbooks
+
+- [Computer Organization and Design (4th Edition)](https://nsec.sjtu.edu.cn/data/MK.Computer.Organization.and.Design.4th.Edition.Oct.2011.pdf)
+- [See MIPS Run](https://books.google.com/books/about/See_MIPS_Run.html?id=kk8G2gK4Tw8C)
+- [Operating Systems: Three Easy Pieces](https://raw.githubusercontent.com/Areadrill/HaPOS/master/Operating%20Systems%20-%20Three%20Easy%20Pieces.pdf)
+- [Graphics Programming Using the CPU Only](https://simplifycpp.org/books/Graphics_Programming_Using_the_CPU.pdf)
 
 ## General Emulation & Background Reading
 
