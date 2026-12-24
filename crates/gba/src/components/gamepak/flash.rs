@@ -148,6 +148,8 @@ impl Flash {
                         }
                         _ => self.reset_sequence(),
                     }
+                } else {
+                    self.reset_sequence();
                 }
             }
             WriteSequence::AwaitArgument => {

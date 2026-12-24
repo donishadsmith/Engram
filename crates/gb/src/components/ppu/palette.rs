@@ -4,7 +4,7 @@
 // eventually attempt colorization of gb but the process looks far too
 // cumbersome maybe attempt after psx
 // https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes
-pub const DMG_SHADES: [u32; 4] = [0xE0F8D0, 0x88C070, 0x346856, 0x081820];
+pub const DMG_SHADES: [u32; 4] = [0xD0F8E0, 0x70C088, 0x566834, 0x201808];
 
 #[derive(Clone, Copy)]
 pub enum ColorPaletteRegisterType {

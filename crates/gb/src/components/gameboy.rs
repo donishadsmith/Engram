@@ -440,7 +440,7 @@ impl ScriptTarget for GameBoy {
         ]
     }
 
-    fn read_domain(&self, domain: &str, offset: usize) -> Result<u8, DomainError> {
+    fn read_domain(&self, domain: &str, offset: usize) -> Result<u32, DomainError> {
         let region: &[u8] = match domain {
             "rom" => self.cpu.bus.gamepak.mbc.get_rom(),
             "vram" => &self.cpu.bus.ppu.vram.memory,
@@ -456,10 +456,11 @@ impl ScriptTarget for GameBoy {
         region
             .get(offset)
             .copied()
+            .map(|value| value as u32)
             .ok_or(DomainError::OutOfRange { size: region.len() })
     }
 
-    fn write_domain(&mut self, domain: &str, offset: usize, value: u8) -> Result<(), DomainError> {
+    fn write_domain(&mut self, domain: &str, offset: usize, value: u32) -> Result<(), DomainError> {
         let region: &mut [u8] = match domain {
             "rom" => self.cpu.bus.gamepak.mbc.get_rom_mut(),
             "vram" => &mut self.cpu.bus.ppu.vram.memory,
@@ -476,7 +477,7 @@ impl ScriptTarget for GameBoy {
 
         match old_value {
             Some(v) => {
-                *v = value;
+                *v = value as u8;
                 Ok(())
             }
             None => Err(DomainError::OutOfRange { size: region.len() }),

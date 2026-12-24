@@ -629,9 +629,9 @@ pub trait ScriptTarget: Emulator + Watchpoint + Breakpoint + Cycles + Rewind + S
 
     fn memory_domain_names(&self) -> &'static [&'static str];
 
-    fn read_domain(&self, domain: &str, offset: usize) -> Result<u8, DomainError>;
+    fn read_domain(&self, domain: &str, offset: usize) -> Result<u32, DomainError>;
 
-    fn write_domain(&mut self, domain: &str, offset: usize, value: u8) -> Result<(), DomainError>;
+    fn write_domain(&mut self, domain: &str, offset: usize, value: u32) -> Result<(), DomainError>;
 
     fn address_to_domain(&self, address: u32) -> Option<(&'static str, usize)>;
 }

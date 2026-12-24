@@ -185,7 +185,7 @@ pub struct Bus {
     #[serde(skip, default = "bios")]
     pub bios: Box<[u8]>,
     pub dram: Box<[u8]>,
-    scratchpad: Box<[u8]>,
+    pub scratchpad: Box<[u8]>,
     bcc: u32, //FFFE0130h BCC  BIU/Cache Control
     /*
         1F801070h  2  I_STAT / I_REG  Interrupt status register

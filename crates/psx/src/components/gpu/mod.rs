@@ -5,6 +5,8 @@ use shared::{
     utils::{kilobytes, zero_arr},
 };
 
+use crate::components::psx::PSX_CLOCK_SPEED;
+
 /*
 https://jsgroth.dev/blog/posts/ps1-bare-minimum-gpu/
 
@@ -87,6 +89,12 @@ triangle_vertices = vertices[triangles[0]]
  1        Postcentral Gyrus   Blue
  2        Precentral Gyrus    Red
 */
+
+const NTSC_LINE: f64 = PSX_CLOCK_SPEED / 59.826 / 263.0;
+const NTSC_INTERLACED_LINE: f64 = PSX_CLOCK_SPEED / 59.940 / 262.5;
+const PAL_LINE: f64 = PSX_CLOCK_SPEED / 49.761 / 314.0;
+const PAL_INTERLACED_LINE: f64 = PSX_CLOCK_SPEED / 50.0 / 312.5;
+
 #[derive(PartialEq, Clone, Copy)]
 struct CommandBuffer {
     words: [u32; 12],
@@ -183,7 +191,7 @@ impl Gpu {
         (width, height)
     }
 
-    fn color_depth(&self) -> PixelFormat {
+    pub fn color_depth(&self) -> PixelFormat {
         match self.gp1.is_set(21) {
             true => PixelFormat::Rgb888,
             false => PixelFormat::Rgb555,

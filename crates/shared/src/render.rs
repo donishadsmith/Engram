@@ -190,7 +190,7 @@ pub fn to_rgba(frame: &Frame) -> Vec<u8> {
 pub fn to_rbg_single(value: u32, format: PixelFormat) -> [u8; 3] {
     match format {
         PixelFormat::Rgb555 => rgb555_to_rgb888(value as u16),
-        PixelFormat::Rgb888 => [(value >> 16) as u8, (value >> 8) as u8, value as u8],
+        PixelFormat::Rgb888 => [value as u8, (value >> 8) as u8, (value >> 16) as u8],
     }
 }
 

@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "frontend"
-version = "0.2.33"
+version = "0.2.34"
 dependencies = [
  "chrono",
  "egui",

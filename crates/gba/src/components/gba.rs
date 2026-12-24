@@ -509,7 +509,7 @@ impl ScriptTarget for GBA {
         &["rom", "oam", "palette", "vram", "iwram", "ewram"]
     }
 
-    fn read_domain(&self, domain: &str, offset: usize) -> Result<u8, DomainError> {
+    fn read_domain(&self, domain: &str, offset: usize) -> Result<u32, DomainError> {
         let region: &[u8] = match domain {
             "rom" => &self.bus.gamepak.rom,
             "vram" => &*self.bus.ppu.vram,
@@ -523,10 +523,11 @@ impl ScriptTarget for GBA {
         region
             .get(offset)
             .copied()
+            .map(|value| value as u32)
             .ok_or(DomainError::OutOfRange { size: region.len() })
     }
 
-    fn write_domain(&mut self, domain: &str, offset: usize, value: u8) -> Result<(), DomainError> {
+    fn write_domain(&mut self, domain: &str, offset: usize, value: u32) -> Result<(), DomainError> {
         self.bus.activity += 1;
 
         let region: &mut [u8] = match domain {
@@ -543,7 +544,7 @@ impl ScriptTarget for GBA {
 
         match old_value {
             Some(v) => {
-                *v = value;
+                *v = value as u8;
                 Ok(())
             }
             None => Err(DomainError::OutOfRange { size: region.len() }),

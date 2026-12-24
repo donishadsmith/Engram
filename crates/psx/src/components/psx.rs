@@ -2,15 +2,11 @@ use std::{io::Error, mem::swap};
 
 use serde::{Deserialize, Serialize};
 use shared::{
-    Breakpoint, Cycles, Emulator, Rewind, ScriptTarget, ScriptedInput, State, Watchpoint,
-    render::Frame,
-    script::{CpuError, DomainError, MemoryAccessor, WatchpointArgs, WatchpointRange},
-    structs::{BreakpointManager, CycleManager, RewindManager, WatchpointManager},
-    utils::error_message,
+    Breakpoint, Cycles, Emulator, Rewind, ScriptTarget, ScriptedInput, State, Watchpoint, render::{Frame, to_rbg_single}, script::{CpuError, DomainError, MemoryAccessor, WatchpointArgs, WatchpointRange}, structs::{BreakpointManager, CycleManager, RewindManager, WatchpointManager}, utils::error_message,
 };
 
 use crate::components::{
-    bus::Bus,
+    bus::{Bus, translate_address},
     cpu::{R3000a, RegisterAlias, cop0::Cop0Registers},
 };
 
@@ -353,7 +349,7 @@ impl ScriptTarget for Psx {
     }
 
     fn to_rgb(&self, value: u32) -> [u8; 3] {
-        todo!()
+        to_rbg_single(value, self.bus.gpu.color_depth())
     }
 
     fn cpu_register_names(&self) -> &'static [&'static str] {
@@ -472,68 +468,73 @@ impl ScriptTarget for Psx {
     }
 
     fn memory_domain_names(&self) -> &'static [&'static str] {
-        /* &["rom", "oam", "palette", "vram", "iwram", "ewram"] */
-        todo!()
+        &["vram", "sound_ram", "bios", "main_ram", "scratchpad"]
     }
 
-    fn read_domain(&self, domain: &str, offset: usize) -> Result<u8, DomainError> {
-        /*
-        let region: &[u8] = match domain {
-            "rom" => &self.bus.gamepak.rom,
-            "vram" => &*self.bus.ppu.vram,
-            "oam" => &*self.bus.ppu.oam,
-            "iwram" => &*self.bus.iwram,
-            "ewram" => &*self.bus.ewram,
-            "palette" => &*self.bus.ppu.palette_ram,
-            _ => return Err(DomainError::UnknownDomain),
-        };
-
-        region
-            .get(offset)
-            .copied()
-            .ok_or(DomainError::OutOfRange { size: region.len() })
-        */
-
-        todo!()
-    }
-
-    fn write_domain(&mut self, domain: &str, offset: usize, value: u8) -> Result<(), DomainError> {
-        /*let region: &mut [u8] = match domain {
-            "rom" => &mut *self.bus.gamepak.rom,
-            "vram" => &mut *self.bus.ppu.vram,
-            "oam" => &mut *self.bus.ppu.oam,
-            "iwram" => &mut *self.bus.iwram,
-            "ewram" => &mut *self.bus.ewram,
-            "palette" => &mut *self.bus.ppu.palette_ram,
-            _ => return Err(DomainError::UnknownDomain),
-        };
-
-        let old_value = region.get_mut(offset);
-
-        match old_value {
-            Some(v) => {
-                *v = value;
-                Ok(())
+    fn read_domain(&self, domain: &str, offset: usize) -> Result<u32, DomainError> {
+        let (value, size) = match domain {
+            "vram" => {
+                let vram = &self.bus.gpu.vram;
+                (vram.get(offset).map(|&value| value as u32), vram.len())
             }
-            None => Err(DomainError::OutOfRange { size: region.len() }),
-        }*/
+            "sound_ram" => {
+                let sound_ram = &self.bus.spu.sound_ram;
+                (sound_ram.get(offset).map(|&value| value as u32), sound_ram.len())
+            }
+            "bios" => {
+                let bios = &self.bus.bios;
+                (bios.get(offset).map(|&value| value as u32), bios.len())
+            }
+            "main_ram" => {
+                let dram = &self.bus.dram;
+                (dram.get(offset).map(|&value| value as u32), dram.len())
+            }
+            "scratchpad" => {
+                let scratchpad = &self.bus.scratchpad;
+                (scratchpad.get(offset).map(|&value| value as u32), scratchpad.len())
+            }
+            _ => return Err(DomainError::UnknownDomain),
+        };
 
-        todo!()
+        value.ok_or(DomainError::OutOfRange { size })
+    }
+
+    fn write_domain(&mut self, domain: &str, offset: usize, value: u32) -> Result<(), DomainError> {
+        let region_len = match domain {
+            "vram" => self.bus.gpu.vram.len(),
+            "sound_ram" => self.bus.spu.sound_ram.len(),
+            "bios" => self.bus.bios.len(),
+            "main_ram" => self.bus.dram.len(),
+            "scratchpad" => self.bus.scratchpad.len(),
+            _ => return Err(DomainError::UnknownDomain),
+        };
+
+        if offset >= region_len {
+            Err(DomainError::OutOfRange { size: region_len })
+        } else {
+            match domain {
+                "vram" => self.bus.gpu.vram[offset] = value as u16,
+                "sound_ram" => self.bus.spu.sound_ram[offset] = value as u8,
+                "bios" => self.bus.bios[offset] = value as u8,
+                "main_ram" => self.bus.dram[offset] = value as u8,
+                "scratchpad" => self.bus.scratchpad[offset] = value as u8,
+                _ => unreachable!(),
+            }
+
+            Ok(())
+        }
     }
 
     fn address_to_domain(&self, address: u32) -> Option<(&'static str, usize)> {
-        /*let (domain, offset) = match address >> 24 {
-            0x02 => ("ewram", Bus::ewram_index(address)),
-            0x03 => ("iwram", Bus::iwram_index(address)),
-            0x05 => ("palette", Bus::palette_index(address)),
-            0x06 => ("vram", Bus::vram_index(address)),
-            0x07 => ("oam", Bus::oam_index(address)),
-            0x08..=0x0D => ("rom", address.get_bit_range(0..25) as usize),
+        let address = translate_address(address);
+
+        let (domain, base) = match address {
+            0x00000000..=0x001FFFFF => ("main_ram", address as usize),
+            0x1F800000..=0x1F8003FF => ("scratchpad", (address - 0x1F800000) as usize),
+            0x1FC00000..=0x1FC7FFFF => ("bios", (address - 0x1FC00000) as usize),
             _ => return None,
         };
 
-        Some((domain, offset))*/
-
-        todo!()
+        return Some((domain, base));
     }
 }

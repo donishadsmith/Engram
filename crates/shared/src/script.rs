@@ -33,7 +33,8 @@ memory.write_u8(address, value)  memory.write_u16(address, value)  memory.write_
 Memory Domains:
 memory.domain_names(): table of names
 memory.read_domain(name, offset)
-memory.write_domain(name, offset, value)
+memory.write_domain(name, offset, value): `offset` is an index into the domain, not an address
+    - each index is one byte, except psx "vram" (one halfword)
 memory.address_to_domain(address): returns (name, offset)
 
 CPU Registers:
@@ -851,6 +852,7 @@ impl ScriptEngine {
                 "read_domain",
                 scope.create_function(|_, (domain, offset): (String, usize)| {
                     let result = target.borrow().read_domain(&domain, offset);
+
                     result.map_err(|err| {
                         domain_error(
                             &domain.to_lowercase(),
@@ -864,7 +866,7 @@ impl ScriptEngine {
 
             memory.set(
                 "write_domain",
-                scope.create_function(|_, (domain, offset, value): (String, usize, u8)| {
+                scope.create_function(|_, (domain, offset, value): (String, usize, u32)| {
                     let result = target.borrow_mut().write_domain(&domain, offset, value);
                     result.map_err(|err| {
                         domain_error(

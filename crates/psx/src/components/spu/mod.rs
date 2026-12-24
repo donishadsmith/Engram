@@ -81,7 +81,7 @@ impl TransferMode {
 
 #[derive(Serialize, Deserialize)]
 pub struct Spu {
-    ram: Box<[u8]>,
+    pub sound_ram: Box<[u8]>,
     pub voice: Voice,
     pub attr: u16,
     pub statx: u16,
@@ -91,7 +91,7 @@ pub struct Spu {
 impl Spu {
     pub fn new() -> Self {
         Self {
-            ram: zero_arr(kilobytes(512)),
+            sound_ram: zero_arr(kilobytes(512)),
             voice: Voice::new(),
             statx: 0,
             attr: 0,
