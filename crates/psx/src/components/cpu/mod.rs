@@ -543,6 +543,20 @@ impl R3000a {
         }
     }
 
+    #[cold]
+    #[inline(never)]
+    fn trace_branch(&self, instruction: MipsInstruction, bus: &mut Bus) {
+        bus.dump(format_args!(
+            "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
+            self.registers.executing_address,
+            self.registers.pc,
+            self.registers.next_pc,
+            self.dissasembler.translate(),
+            instruction.0,
+            self.step
+        ));
+    }
+
     // https://cgi.cse.unsw.edu.au/~cs3231/doc/R3000.pdf
     //  https://psx-spx.consoledev.net/cpuspecifications/
     fn add(&mut self, instruction: MipsInstruction) {
@@ -603,15 +617,7 @@ impl R3000a {
 
     fn beq(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
 
         self.branch_if(
@@ -622,32 +628,18 @@ impl R3000a {
 
     fn bgez(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
+
 
         self.branch_if(self.registers.r[instruction.rs()].is_clear(31), instruction);
     }
 
     fn bgezal(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
+
 
         let condition = self.registers.r[instruction.rs()].is_clear(31);
         self.registers.link(31);
@@ -656,15 +648,7 @@ impl R3000a {
 
     fn bgtz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
 
         self.branch_if(
@@ -675,15 +659,7 @@ impl R3000a {
 
     fn blez(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
 
         self.branch_if(
@@ -694,15 +670,7 @@ impl R3000a {
 
     fn bltz(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
 
         self.branch_if(self.registers.r[instruction.rs()].is_set(31), instruction);
@@ -710,15 +678,7 @@ impl R3000a {
 
     fn bltzal(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
 
         let condition = self.registers.r[instruction.rs()].is_set(31);
@@ -728,15 +688,7 @@ impl R3000a {
 
     fn bne(&mut self, instruction: MipsInstruction, bus: &mut Bus) {
         if bus.trace.is_some() {
-            bus.dump(format_args!(
-                "CURRENT PC {:08X}; PC {:08X}; NEXT PC {:08X}; INSTRUCTION: {} ({:032b}); STEP: {}",
-                self.registers.executing_address,
-                self.registers.pc,
-                self.registers.next_pc,
-                self.dissasembler.translate(),
-                instruction.0,
-                self.step
-            ));
+            self.trace_branch(instruction, bus);
         }
 
         self.branch_if(
