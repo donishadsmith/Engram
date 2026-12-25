@@ -2,7 +2,11 @@ use std::{io::Error, mem::swap};
 
 use serde::{Deserialize, Serialize};
 use shared::{
-    Breakpoint, Cycles, Emulator, Rewind, ScriptTarget, ScriptedInput, State, Watchpoint, render::{Frame, to_rbg_single}, script::{CpuError, DomainError, MemoryAccessor, WatchpointArgs, WatchpointRange}, structs::{BreakpointManager, CycleManager, RewindManager, WatchpointManager}, utils::error_message,
+    Breakpoint, Cycles, Emulator, Rewind, ScriptTarget, ScriptedInput, State, Watchpoint,
+    render::{Frame, to_rbg_single},
+    script::{CpuError, DomainError, MemoryAccessor, WatchpointArgs, WatchpointRange},
+    structs::{BreakpointManager, CycleManager, RewindManager, WatchpointManager},
+    utils::error_message,
 };
 
 use crate::components::{

@@ -121,6 +121,7 @@ pub struct Config {
     pub speed: Option<f32>,
     pub lua_lab_theme: Option<String>,
     pub system_rewind_capacity: SystemRewindCapacity,
+    pub rewind_type: String,
 }
 
 fn get_config_path() -> PathBuf {

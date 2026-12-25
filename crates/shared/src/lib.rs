@@ -34,7 +34,8 @@ use crate::{
     render::Frame,
     script::{CpuError, DomainError, ScriptEngine, WatchpointArgs, WatchpointHit, WatchpointRange},
     structs::{
-        BreakpointManager, CycleManager, ElapsedCycles, FramePacer, FrameTracker, RewindManager, WatchpointManager,
+        BreakpointManager, CycleManager, ElapsedCycles, FramePacer, FrameTracker, RewindManager, RewindType, TimeUnits,
+        WatchpointManager,
     },
     utils::error_message,
 };
@@ -337,6 +338,14 @@ pub trait RewindControl: EmulatorCore {
     fn can_rewind(&self) -> bool {
         self.emulator_ref().rewind_manager_ref().can_rewind()
     }
+
+    fn current_rewind_type(&self) -> RewindType {
+        self.emulator_ref().rewind_manager_ref().current_rewind_type()
+    }
+
+    fn update_rewind_type(&mut self, rewind_type: RewindType) {
+        self.emulator_mut().rewind_manager_mut().change_rewind_type(rewind_type);
+    }
 }
 
 pub trait StateIo: EmulatorCore {
@@ -559,12 +568,15 @@ pub trait Rewind: State {
     }
 
     fn rewind(&mut self, count: usize) -> Option<f64> {
-        let (state, elapsed_time) = self.rewind_manager_mut().pop_n(count)?;
+        let (state, n) = self.rewind_manager_mut().pop_n(count)?;
 
         self.load_state(&state).ok()?;
         self.rewind_manager_mut().reset_timer();
 
-        Some(elapsed_time.as_secs_f64())
+        match n {
+            TimeUnits::Seconds(elapsed_time) => Some(elapsed_time.as_secs_f64()),
+            TimeUnits::Frames(n) => Some(n as f64),
+        }
     }
 }
 

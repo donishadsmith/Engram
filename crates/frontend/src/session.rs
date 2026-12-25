@@ -26,7 +26,7 @@ use shared::{
     input::{AnalogStick, AnalogSticks, KeyBindings, enums::Input, utils::get_relevant_key_presses},
     lua_lab::{EditorTheme, LuaLab},
     script::ScriptRequest,
-    structs::PendingDialog,
+    structs::{PendingDialog, RewindType},
 };
 
 use crate::utils::{UiState, initialize_debug_hashmap};
@@ -144,7 +144,8 @@ pub struct Session {
     pub pause_on_launch: bool,
     pub system_rewind_capacity: SystemRewindCapacity,
     pub rewind_in_action: bool,
-    rewound_seconds: f64,
+    rewound_time: f64,
+    pub rewind_type: RewindType,
 }
 
 impl Session {
@@ -248,7 +249,8 @@ impl Session {
             pause_on_launch: false,
             system_rewind_capacity,
             rewind_in_action: false,
-            rewound_seconds: 0.0,
+            rewound_time: 0.0,
+            rewind_type: RewindType::to_enum(config.rewind_type),
         }
     }
 
@@ -361,6 +363,7 @@ impl Session {
 
         emulator.set_speed(self.speed);
         emulator.set_rewind_capacity(self.system_rewind_capacity.get(emulator.id()));
+        emulator.update_rewind_type(self.rewind_type);
 
         emulator.run(
             &get_relevant_key_presses(&keymap[..index], gamepad, input_blocked, take(&mut self.analog_to_dpad))
@@ -410,6 +413,7 @@ impl Session {
             speed: Some(self.speed),
             lua_lab_theme: Some(self.lua_lab.theme.to_name()),
             system_rewind_capacity: self.system_rewind_capacity,
+            rewind_type: self.rewind_type.to_string(),
         };
 
         save_config(&config)
@@ -780,17 +784,25 @@ impl Session {
         if rewind_held {
             self.rewind_in_action = true;
 
-            if ui_state.last_rewind_time.elapsed() >= Duration::from_millis(120)
-                && let Some(seconds) = emulator.rewind()
-            {
-                self.rewound_seconds += seconds;
+            let condition = match emulator.current_rewind_type() {
+                RewindType::Frames => true,
+                RewindType::Seconds => ui_state.last_rewind_time.elapsed() >= Duration::from_millis(120),
+            };
+
+            if condition && let Some(n) = emulator.rewind() {
+                self.rewound_time += n;
                 ui_state.last_rewind_time = Instant::now();
             }
         } else if take(&mut self.rewind_in_action) {
-            let seconds = take(&mut self.rewound_seconds);
+            let time = take(&mut self.rewound_time);
 
-            if seconds > 0.0 {
-                self.toasts.info(format!("Rewound {seconds:.1} seconds"));
+            let (time_string, units) = match emulator.current_rewind_type() {
+                RewindType::Frames => (format!("{time:.0}"), "frames"),
+                RewindType::Seconds => (format!("{time:.1}"), "seconds"),
+            };
+
+            if time > 0.0 {
+                self.toasts.info(format!("Rewound {time_string} {units}"));
             } else {
                 self.toasts.warning("Nothing to rewind");
             }
