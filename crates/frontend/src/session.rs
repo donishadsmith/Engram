@@ -19,6 +19,7 @@ use macroquad::{
 };
 use shared::{
     EmulatorId, EmulatorSession, EmulatorState,
+    audio::AUDIO_TARGET_OCCUPANCY,
     config::{AnalogToDpad, Config, DataDirs, Display, RumbleEffect, SystemRewindCapacity, load_config, save_config},
     constants::ALLOWED_SPEED,
     debug::DebugPage,
@@ -805,6 +806,14 @@ impl Session {
                 self.toasts.info(format!("Rewound {time_string} {units}"));
             } else {
                 self.toasts.warning("Nothing to rewind");
+            }
+
+            let missing_audio = AUDIO_TARGET_OCCUPANCY.saturating_sub(emulator.audio_level());
+
+            if let Some(audio) = emulator.audio_mut() {
+                for _ in 0..missing_audio {
+                    audio.play(0.0, 0);
+                }
             }
 
             emulator.reset_fps();
