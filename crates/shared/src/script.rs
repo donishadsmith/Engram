@@ -14,6 +14,7 @@ use crate::{
     debug::DebugPage,
     enums::{FetchSource, Width},
     input::constants::DEFAULT_GBA_KEYS,
+    structs::RewindType,
 };
 
 // cool api's used for inspo:
@@ -71,13 +72,16 @@ emulator.speed(speed)
     - options are 0.25, 0.50, 0.75, 1.0 to 10.0
 emulator.volume(volume)
     - volume is an integer value from 0 to 100
-emulator.rewind(seconds): rewinds approximately the requested number of seconds (default 1)
-    - selects the closest available snapshot
-    - returns the actual seconds rewound or nil if there is no earlier state
+emulator.rewind(n): rewinds approximately the requested number of seconds/frames (default 1)
+    - selects the closest available snapshot for the requested seconds
+    - returns the actual seconds/frames rewound or nil if there is no earlier state
     - rewind must be enabled for the system in Settings
 emulator.rewind_occupancy()
     - returns the current rewind buffer length, the max capacity the buffer can hold,
       and the number of bytes the buffer holds
+emulator.change_rewind_type("seconds")
+    - if "seconds", changed rewinding by 1 second itervals and if frames or anything else, changes
+      rewind to frames
 
 Breakpoints:
 debugger.set_breakpoint(address, {pause = true})
@@ -141,6 +145,7 @@ pub enum ScriptRequest {
     CloseDebugger,
     Speed(f32),
     Volume(u8),
+    ChangeRewind(RewindType),
 }
 
 // is it incredibly lazy to create a new enum to compare strings with another
@@ -657,6 +662,11 @@ impl ScriptEngine {
                     coroutine.yield()
                 end
             end
+
+            function emulator.change_rewind_type(rewind_type)
+                emulator._change_rewind_type(rewind_type)
+                coroutine.yield()
+            end
         "#,
             )
             .exec()
@@ -1049,6 +1059,19 @@ impl ScriptEngine {
                             .borrow_mut()
                             .push("volume must be an integer from 0 to 100".to_string());
                     }
+
+                    Ok(())
+                })?,
+            )?;
+
+            emulator.set(
+                "_change_rewind_type",
+                scope.create_function(|_, rewind_type: String| {
+                    requests
+                        .borrow_mut()
+                        .push(ScriptRequest::ChangeRewind(RewindType::to_enum(
+                            rewind_type.to_string(),
+                        )));
 
                     Ok(())
                 })?,

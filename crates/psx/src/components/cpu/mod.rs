@@ -631,7 +631,6 @@ impl R3000a {
             self.trace_branch(instruction, bus);
         }
 
-
         self.branch_if(self.registers.r[instruction.rs()].is_clear(31), instruction);
     }
 
@@ -639,7 +638,6 @@ impl R3000a {
         if bus.trace.is_some() {
             self.trace_branch(instruction, bus);
         }
-
 
         let condition = self.registers.r[instruction.rs()].is_clear(31);
         self.registers.link(31);

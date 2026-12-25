@@ -208,7 +208,5 @@ impl Gpu {
         self.stat = 0x14802000;
     }
 
-    fn execute(&mut self) {
-
-    }
+    fn execute(&mut self) {}
 }

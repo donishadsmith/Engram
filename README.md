@@ -10,15 +10,16 @@ A Game Boy Advance & Game Boy/Game Boy Color emulator.
 
 <table align="center">
   <tr>
-    <td align="center">
-      <img src="assets/mmbn6.gif" width="250">
-      <br>Megaman Battle Network 6 (GBA)
-    </td>
-    <td align="center">
+  <td align="center" valign="top">
+    <img src="assets/mmbn6.gif" width="250">
+    <br>Mega Man Battle Network 6 (GBA)
+    <br><em>with a little rewind</em>
+  </td>
+    <td align="center" valign="top">
       <img src="assets/pkmn_emerald.gif" width="250">
       <br>Pokemon Emerald (GBA)
     </td>
-    <td align="center">
+    <td align="center" valign="top">
       <img src="assets/hamtaro.gif" width="250">
       <br>Hamtaro Ham Ham Heartbreak (GBA)
     </td>
@@ -57,7 +58,7 @@ PlayStation 1 is extremely WIP.
 - Screenshots, GIFs, and video recordings
 - Adjustable speed from 0.25x slow motion to 10x fast forward
   - Most GBA games reach 10x on a recent laptop CPU (around a Ryzen 7 8840U or better, wattage willing). Low-power modes or anything that starts with Tony Hawk may top out lower. GBA optimizations are a work in progress.
-- Rewind (up to 5 minutes, enabled per system in Settings)
+- Rewind (up to 5 minutes if rewind is done by seconds and up to 300 frames if se to rewind by frame, enabled per system in Settings)
   - Snapshots are captured approximately once per second of active gameplay, regardless of emulation speed (i.e., 5 minutes of rewind history is the at 1x is still 5 minutes of rewind history at 10x).
 - Solar sensor slider for Boktai
 - Settings saved in [`config.toml`](https://github.com/donishadsmith/Engram#file-locations)

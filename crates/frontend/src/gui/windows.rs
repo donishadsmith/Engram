@@ -8,7 +8,7 @@ use shared::{
     constants::ALLOWED_REWIND_CAPACITY,
     input::enums::InputType,
     script::ScriptRequest,
-    structs::PendingDialog,
+    structs::{PendingDialog, RewindType},
     utils::{centered_row, screenshot},
 };
 
@@ -366,6 +366,10 @@ pub fn show_lua_lab(egui_ctx: &Context, session: &mut Session, ui_state: &mut Ui
                 ScriptRequest::Volume(volume) => {
                     session.master_volume = volume;
                 }
+                ScriptRequest::ChangeRewind(rewind_type) => {
+                    session.rewind_type = rewind_type;
+                    emulator.update_rewind_type(rewind_type);
+                }
             }
         }
 
@@ -413,9 +417,17 @@ pub fn show_gif_settings(egui_ctx: &Context, session: &mut Session, ui_state: &m
 
                 ui.end_row();
 
-                ui.add(egui::Slider::new(&mut session.gif.delay, 2..=20).text("Frame delay (1/100 s)."));
+                ui.add(egui::Slider::new(&mut session.gif.delay, 1..=20).text("Frame delay (1/100 s)."));
 
                 ui.end_row();
+
+                if let Some(emulator) = &session.emulator {
+                    let fps = 100.0 / session.gif.delay as f64;
+                    let speed = fps * session.gif.every_n_frame as f64 / emulator.refresh_rate();
+
+                    ui.label(format!("Playback: {fps:.2} FPS ({speed:.2}x)"));
+                    ui.end_row();
+                }
 
                 if ui
                     .add_enabled(
@@ -451,9 +463,18 @@ pub fn show_gif_settings(egui_ctx: &Context, session: &mut Session, ui_state: &m
 }
 
 pub fn set_rewind_settings(egui_ctx: &Context, session: &mut Session, ui_state: &mut UiState) {
-    egui::Window::new("Rewind Capacity (Seconds)")
+    egui::Window::new("Rewind Capacity")
         .open(&mut ui_state.open_rewind_settings)
         .show(egui_ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("Rewind by: ").size(16.0).strong());
+                ui.radio_value(&mut session.rewind_type, RewindType::Frames, "Frames");
+                ui.radio_value(&mut session.rewind_type, RewindType::Seconds, "Seconds");
+            });
+
+            thin_separator(ui);
+            ui.add_space(8.0);
+
             rewind_system_option("Game Boy", ui, &mut session.system_rewind_capacity.gameboy, true);
             rewind_system_option("Game Boy Advance", ui, &mut session.system_rewind_capacity.gba, false);
         });
@@ -471,6 +492,8 @@ fn rewind_system_option(system_name: &str, ui: &mut Ui, capacity: &mut usize, ad
     }
 }
 
+// yeah im too lazy to chang the time in cases where frames are being used lmao so 5 is just gonna be 5 seconds when it
+// rewinds by seconds and its gonna be 5/60 seccnds on frames
 fn select_rewind_capacity(ui: &mut Ui, value: &mut usize) {
     const OPTIONS: [&str; 9] = ["Off", "5", "15", "30", "60", "120", "180", "240", "300"];
 

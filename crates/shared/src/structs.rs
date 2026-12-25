@@ -302,11 +302,40 @@ impl Default for WatchpointManager {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum RewindType {
+    Frames,
+    Seconds,
+}
+
+impl RewindType {
+    pub fn to_enum(rewind_type: String) -> RewindType {
+        match rewind_type.as_str() {
+            "seconds" => RewindType::Seconds,
+            _ => RewindType::Frames,
+        }
+    }
+
+    pub fn to_string(self) -> String {
+        match self {
+            RewindType::Seconds => "seconds".to_string(),
+            RewindType::Frames => "frames".to_string(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum TimeUnits {
+    Seconds(Duration),
+    Frames(usize),
+}
+
 pub struct RewindManager {
-    pub buffer: VecDeque<(Duration, Vec<u8>)>,
+    pub buffer: VecDeque<(Option<Duration>, Vec<u8>)>,
     pub capacity: usize,
     last_update: Option<Instant>,
     elapsed: Duration,
+    rewind_type: RewindType,
 }
 
 impl RewindManager {
@@ -316,6 +345,7 @@ impl RewindManager {
             capacity: 0,
             last_update: Some(Instant::now()),
             elapsed: Duration::ZERO,
+            rewind_type: RewindType::Frames,
         }
     }
 
@@ -327,6 +357,13 @@ impl RewindManager {
         }
     }
 
+    pub fn change_rewind_type(&mut self, rewind_type: RewindType) {
+        if self.rewind_type != rewind_type {
+            self.clear();
+            self.rewind_type = rewind_type;
+        }
+    }
+
     pub fn reset_timer(&mut self) {
         if self.last_update.is_some() {
             self.last_update = Some(Instant::now());
@@ -334,15 +371,19 @@ impl RewindManager {
     }
 
     pub fn should_capture(&mut self) -> bool {
-        let Some(last_update) = &mut self.last_update else {
-            return false;
-        };
+        if self.rewind_type == RewindType::Seconds {
+            let Some(last_update) = &mut self.last_update else {
+                return false;
+            };
 
-        let now = Instant::now();
-        self.elapsed += now.duration_since(*last_update);
-        *last_update = now;
+            let now = Instant::now();
+            self.elapsed += now.duration_since(*last_update);
+            *last_update = now;
 
-        self.elapsed >= Duration::from_secs(1)
+            self.elapsed >= Duration::from_secs(1)
+        } else {
+            true
+        }
     }
 
     pub fn push(&mut self, state: Vec<u8>) {
@@ -350,36 +391,60 @@ impl RewindManager {
             self.buffer.pop_front();
         }
 
-        self.buffer.push_back((take(&mut self.elapsed), state));
+        if self.rewind_type == RewindType::Seconds {
+            self.buffer.push_back((Some(take(&mut self.elapsed)), state));
+        } else {
+            self.buffer.push_back((None, state));
+        }
     }
 
     pub fn can_rewind(&self) -> bool {
         self.buffer.len() > 1 || (!self.buffer.is_empty() && !self.elapsed.is_zero())
     }
 
-    pub fn pop_n(&mut self, count: usize) -> Option<(Vec<u8>, Duration)> {
+    pub fn pop_n(&mut self, mut count: usize) -> Option<(Vec<u8>, TimeUnits)> {
         if count == 0 || !self.can_rewind() {
             return None;
         }
 
-        let target = Duration::from_secs(count as u64);
-        let mut rewound = take(&mut self.elapsed);
+        if self.rewind_type == RewindType::Seconds {
+            let target = Duration::from_secs(count as u64);
+            let mut rewound = take(&mut self.elapsed);
 
-        while rewound < target && self.buffer.len() > 1 {
-            let (duration, _) = self.buffer.back()?;
-            let next = rewound + *duration;
+            while rewound < target && self.buffer.len() > 1 {
+                let (duration, _) = self.buffer.back()?;
+                let next = rewound + duration.unwrap();
 
-            if !rewound.is_zero() && next.abs_diff(target) >= rewound.abs_diff(target) {
-                break;
+                if !rewound.is_zero() && next.abs_diff(target) >= rewound.abs_diff(target) {
+                    break;
+                }
+
+                self.buffer.pop_back();
+                rewound = next;
             }
 
-            self.buffer.pop_back();
-            rewound = next;
+            let (_, state) = self.buffer.back()?;
+
+            Some((state.clone(), TimeUnits::Seconds(rewound)))
+        } else {
+            let mut n_frames = 0;
+
+            while count > 0 {
+                n_frames += 1;
+
+                self.buffer.pop_back();
+
+                count -= 1;
+            }
+
+            let (_, state) = self.buffer.back()?;
+
+            Some((state.clone(), TimeUnits::Frames(n_frames)))
         }
+    }
 
-        let (_, state) = self.buffer.back()?;
-
-        Some((state.clone(), rewound))
+    pub fn current_rewind_type(&self) -> RewindType {
+        self.rewind_type
     }
 
     pub fn occupancy(&self) -> (usize, usize, usize) {
