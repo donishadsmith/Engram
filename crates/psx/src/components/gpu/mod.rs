@@ -96,6 +96,26 @@ const PAL_LINE: f64 = PSX_CLOCK_SPEED / 49.761 / 314.0;
 const PAL_INTERLACED_LINE: f64 = PSX_CLOCK_SPEED / 50.0 / 312.5;
 
 #[derive(PartialEq, Clone, Copy, Deserialize, Serialize)]
+pub enum DmaDirection {
+    Off,
+    Wfnf,
+    Wfep,
+    Rffl,
+}
+
+impl DmaDirection {
+    fn from_bits(bits: u32) -> DmaDirection {
+        match bits {
+            0 => DmaDirection::Off,
+            1 => DmaDirection::Wfnf,
+            2 => DmaDirection::Wfep,
+            3 => DmaDirection::Rffl,
+            _ => unreachable!(),
+        }
+    }
+}
+
+#[derive(PartialEq, Clone, Copy, Deserialize, Serialize)]
 struct CommandBuffer {
     words: [u32; 12],
     received: usize,
@@ -135,6 +155,10 @@ pub struct Gpu {
     pub frame_ready: bool,
     pub vram: Box<[u16]>,
     command: Gp0State,
+    pub horizontal_display: (u32, u32),
+    pub vertical_display: (u32, u32),
+    pub vram_display_area: (u32, u32),
+    y_wrap: u32,
 }
 
 impl Gpu {
@@ -146,10 +170,60 @@ impl Gpu {
             frame: new_frame(),
             frontend: new_frame(),
             command: Gp0State::Idle,
+            horizontal_display: (512, 3072),
+            vertical_display: (16, 256),
+            vram_display_area: (0, 0),
+            y_wrap: 512,
         }
     }
 
     pub fn write_gp0(&mut self, word: u32) {}
+
+    pub fn write_gp1(&mut self, word: u32) {
+        let command = (word >> 24) & 0x3F; // GP1(40h..FFh) - N/A (Mirrors) Mirrors of GP1(00h..3Fh).
+        let parameters = word.get_bit_range(0..24);
+
+        match command {
+            0x00 => self.reset(),
+            0x01 => self.command = Gp0State::Idle,
+            0x02 => self.stat.clear_bit(24),
+            0x03 => self.stat.set_bit_range_value(23..24, parameters.get_bit(0)),
+            0x04 => self.stat.set_bit_range_value(29..31, parameters.get_bit_range(0..2)),
+            0x05 => self.vram_display_area = (parameters.get_bit_range(0..10), parameters.get_bit_range(10..19)),
+            0x06 => self.horizontal_display = (parameters.get_bit_range(0..12), parameters.get_bit_range(12..24)),
+            0x07 => self.vertical_display = (parameters.get_bit_range(0..10), parameters.get_bit_range(10..20)),
+            0x08 => self.set_display_mode(parameters),
+            0x09 => {
+                self.y_wrap = match parameters.is_set(0) {
+                    true => 1023,
+                    false => 512,
+                }
+            }
+            0x10..=0x1F => {}
+            _ => {}
+        }
+    }
+
+    /*
+       0-1  HDS   Horizontal Resolution 1     (0=256, 1=320, 2=512, 3=640) ;GP1.R.17-18
+       2    VDS   Vertical Resolution         (0=240, 1=480, when Bit5=1)  ;GP1.R.19
+       3    NPB   Video Mode                  (0=NTSC/60Hz, 1=PAL/50Hz)    ;GP1.R.20
+       4    LBS   Display Area Color Depth    (0=15bit, 1=24bit)           ;GP1.R.21
+       5    IRS   Vertical Interlace          (0=Off, 1=On)                ;GP1.R.22
+       6    HDS2  Horizontal Resolution 2     (0=256/320/512/640, 1=368)   ;GP1.R.16
+       7    REV?  Flip screen horizontally    (0=Off, 1=On, v1 only)       ;GP1.R.14
+       8-23       Not used (zero)
+    */
+
+    fn set_display_mode(&mut self, parameters: u32) {
+        self.stat.set_bit_range_value(17..19, parameters.get_bit_range(0..2));
+        self.stat.set_bit_range_value(19..20, parameters.get_bit(2));
+        self.stat.set_bit_range_value(20..21, parameters.get_bit(3));
+        self.stat.set_bit_range_value(21..22, parameters.get_bit(4));
+        self.stat.set_bit_range_value(22..23, parameters.get_bit(5));
+        self.stat.set_bit_range_value(16..17, parameters.get_bit(6));
+        self.stat.set_bit_range_value(14..15, parameters.get_bit(7));
+    }
 
     pub fn refresh_rate(&self) -> f64 {
         /*
@@ -204,8 +278,29 @@ impl Gpu {
         self.stat.is_clear(23)
     }
 
+    fn dma_direction(&self) -> DmaDirection {
+        DmaDirection::from_bits(self.stat.get_bit_range(29..31))
+    }
+
+    /*
+    Resets the GPU to the following values:
+    GP1(01h)      ;clear fifo
+    GP1(02h)      ;ack irq (0)
+    GP1(03h)      ;display off (1)
+    GP1(04h)      ;dma off (0)
+    GP1(05h)      ;display address (0)
+    GP1(06h)      ;display x1,x2 (x1=200h, x2=200h+256*10)
+    GP1(07h)      ;display y1,y2 (y1=010h, y2=010h+240)
+    GP1(08h)      ;display mode 320x200 NTSC (0)
+    GP0(E1h..E6h) ;rendering attributes (0)
+    */
+
     fn reset(&mut self) {
         self.stat = 0x14802000;
+        self.horizontal_display = (512, 3072);
+        self.vertical_display = (16, 256);
+        self.command = Gp0State::Idle;
+        self.vram_display_area = (0, 0);
     }
 
     fn execute(&mut self) {}
