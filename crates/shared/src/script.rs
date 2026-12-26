@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     EmulatorId, EmulatorState, ScriptTarget,
-    constants::{ALLOWED_SPEED, SAVE_STATE_SLOTS},
+    constants::{ALLOWED_REWIND_CAPACITY, ALLOWED_SPEED, SAVE_STATE_SLOTS},
     debug::DebugPage,
     enums::{FetchSource, Width},
     input::constants::DEFAULT_GBA_KEYS,
@@ -79,6 +79,9 @@ emulator.rewind(n): rewinds approximately the requested number of seconds/frames
 emulator.rewind_occupancy()
     - returns the current rewind buffer length, the max capacity the buffer can hold,
       and the number of bytes the buffer holds
+emulator.set_rewind_capacity(system_name, capacity)
+    - sets the rewind buffer capacity for "gba" or "gameboy"
+    - valid capacities are 0, 5, 15, 30, 60, 120, 180, 240, 300, 400, 500, 600, 700, 800, 900
 emulator.change_rewind_type("seconds")
     - if "seconds", changed rewinding by 1 second itervals and if frames or anything else, changes
       rewind to frames
@@ -146,6 +149,7 @@ pub enum ScriptRequest {
     Speed(f32),
     Volume(u8),
     ChangeRewind(RewindType),
+    RewindCapacity(EmulatorId, usize),
 }
 
 // is it incredibly lazy to create a new enum to compare strings with another
@@ -667,6 +671,11 @@ impl ScriptEngine {
                 emulator._change_rewind_type(rewind_type)
                 coroutine.yield()
             end
+
+            function emulator.set_rewind_capacity(system_name, capacity)
+                emulator._set_rewind_capacity(system_name, capacity)
+                coroutine.yield()
+            end
         "#,
             )
             .exec()
@@ -1073,6 +1082,29 @@ impl ScriptEngine {
                             rewind_type.to_string(),
                         )));
 
+                    Ok(())
+                })?,
+            )?;
+
+            emulator.set(
+                "_set_rewind_capacity",
+                scope.create_function(|_, (system_name, capacity): (String, usize)| {
+                    let emulator_id = match system_name.as_str() {
+                        "gba" => EmulatorId::Gba,
+                        "gameboy" => EmulatorId::Gb,
+                        _ => return Err(mlua::Error::runtime("the only valid systems are gba, gameboy")),
+                    };
+
+                    if !ALLOWED_REWIND_CAPACITY.contains(&capacity) {
+                        return Err(mlua::Error::RuntimeError(format!(
+                            "capacity can only be one of: {:?}",
+                            ALLOWED_REWIND_CAPACITY
+                        )));
+                    }
+
+                    requests
+                        .borrow_mut()
+                        .push(ScriptRequest::RewindCapacity(emulator_id, capacity));
                     Ok(())
                 })?,
             )?;

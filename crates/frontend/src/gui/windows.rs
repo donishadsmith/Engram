@@ -4,7 +4,7 @@ use egui::{Context, Ui};
 use egui_phosphor::regular as icons;
 use macroquad::window::screen_width;
 use shared::{
-    EmulatorState,
+    EmulatorId, EmulatorState,
     constants::ALLOWED_REWIND_CAPACITY,
     input::enums::InputType,
     script::ScriptRequest,
@@ -370,6 +370,10 @@ pub fn show_lua_lab(egui_ctx: &Context, session: &mut Session, ui_state: &mut Ui
                     session.rewind_type = rewind_type;
                     emulator.update_rewind_type(rewind_type);
                 }
+                ScriptRequest::RewindCapacity(emulator_id, capacity) => match emulator_id {
+                    EmulatorId::Gb => session.system_rewind_capacity.gameboy = capacity,
+                    EmulatorId::Gba => session.system_rewind_capacity.gba = capacity,
+                },
             }
         }
 
@@ -495,9 +499,11 @@ fn rewind_system_option(system_name: &str, ui: &mut Ui, capacity: &mut usize, ad
 // yeah im too lazy to chang the time in cases where frames are being used lmao so 5 is just gonna be 5 seconds when it
 // rewinds by seconds and its gonna be 5/60 seccnds on frames
 fn select_rewind_capacity(ui: &mut Ui, value: &mut usize) {
-    const OPTIONS: [&str; 9] = ["Off", "5", "15", "30", "60", "120", "180", "240", "300"];
+    const OPTIONS: [&str; 15] = [
+        "Off", "5", "15", "30", "60", "120", "180", "240", "300", "400", "500", "600", "700", "800", "900",
+    ];
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         for (index, label) in ALLOWED_REWIND_CAPACITY.iter().zip(OPTIONS) {
             ui.selectable_value(value, *index, label);
         }
