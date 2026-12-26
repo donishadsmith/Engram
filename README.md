@@ -6,7 +6,7 @@
 
 [Features](#features) | [Usage](#usage) | [Linux Dependencies](#linux-dependencies) | [Sony Controllers on Windows](#sony-controllers-on-windows) | [File Locations](#file-locations) | [References](#references)
 
-A Game Boy Advance & Game Boy/Game Boy Color emulator.
+A Game Boy Advance, Game Boy/Game Boy Color, and extremely WIP PS1 emulator.
 
 <table align="center">
   <tr>
