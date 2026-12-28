@@ -60,13 +60,13 @@ struct Vertex {
 }
 
 /*
-Essentially a and b are two vertices, the intent here is that the equation will be done three times (edge1, edge2, edge3), each edge composed of two vertices and the function determines if that point is wi: vertex0: (x0, y0), vertex1: (x1, y1), vertex2: (x2, y2)
+Essentially a and b are two vertices, the intent here is that the equation will be done three times (edge1, edge2, edge3), each edge composed of two vertices and the function determines if that point is wi: vertex_0: (x0, y0), vertex_1: (x1, y1), vertex_2: (x2, y2)
 AP = (p.x - a.x,  p.y - a.y); AB = (b.x - a.x,  b.y - a.y) so distance relative to A to determine P relative to edge ab; for actual implementation return an i32
 
     let some_point = Vec {x: 5.0, y: 5.0};
-    let weight0 = edge_cross(vertex1, vertex2, some_point); // vertex0's weight
-    let weight1 = edge_cross(vertex2, vertex0, some_point); // vertex1's weight
-    let weight2 = edge_cross(vertex0, vertex1, some_point); // vertex2's weight
+    let weight_0 = edge_cross(vertex_1, vertex_2, some_point); // vertex_0's weight
+    let weight_1 = edge_cross(vertex_2, vertex_0, some_point); // vertex_1's weight
+    let weight_2 = edge_cross(vertex_0, vertex_1, some_point); // vertex_2's weight
 
     Also this is also essentially the area of a parallelogram, so this is 2x the area of triangle 
 */
@@ -390,11 +390,11 @@ if area < 0 {
 }
 
 // Now can just do:
-let weight0 = edge_cross(b, c, some_point); // A's weight
-let weight1 = edge_cross(c, a, some_point); // B's weight
-let weight2 = edge_cross(a, b, some_point); // C's weight
+let weight_0 = edge_cross(b, c, some_point); // A's weight
+let weight_1 = edge_cross(c, a, some_point); // B's weight
+let weight_2 = edge_cross(a, b, some_point); // C's weight
 
-if weight0 >= 0 && weight1 >= 0 && weight2 >= 0  {
+if weight_0 >= 0 && weight_1 >= 0 && weight_2 >= 0  {
     // coloring using either gouraud or texture shading
 }
 ```
@@ -409,10 +409,10 @@ if weight0 >= 0 && weight1 >= 0 && weight2 >= 0  {
 let (left, top) = self.drawing_area_start; // E3h
 let (right, bottom) = self.drawing_area_end; // E4h
 
-let min_x = vertex0.x.min(vertex1.x).min(vertex2.x).max(left);
-let max_x = vertex0.x.max(vertex1.x).max(vertex2.x).min(right);
-let min_y = vertex0.y.min(vertex1.y).min(vertex2.y).max(top);
-let max_y = vertex0.y.max(vertex1.y).max(vertex2.y).min(bottom);
+let min_x = vertex_0.x.min(vertex_1.x).min(vertex_2.x).max(left);
+let max_x = vertex_0.x.max(vertex_1.x).max(vertex_2.x).min(right);
+let min_y = vertex_0.y.min(vertex_1.y).min(vertex_2.y).max(top);
+let max_y = vertex_0.y.max(vertex_1.y).max(vertex_2.y).min(bottom);
 ```
 
 ### Step 2 - Loop Through the Pixels
@@ -425,10 +425,10 @@ use std::mem::swap;
 let (left, top) = self.drawing_area_start; // E3h
 let (right, bottom) = self.drawing_area_end; // E4h
 
-let min_x = vertex0.x.min(vertex1.x).min(vertex2.x).max(left);
-let max_x = vertex0.x.max(vertex1.x).max(vertex2.x).min(right);
-let min_y = vertex0.y.min(vertex1.y).min(vertex2.y).max(top);
-let max_y = vertex0.y.max(vertex1.y).max(vertex2.y).min(bottom);
+let min_x = vertex_0.x.min(vertex_1.x).min(vertex_2.x).max(left);
+let max_x = vertex_0.x.max(vertex_1.x).max(vertex_2.x).min(right);
+let min_y = vertex_0.y.min(vertex_1.y).min(vertex_2.y).max(top);
+let max_y = vertex_0.y.max(vertex_1.y).max(vertex_2.y).min(bottom);
 
 let mut area = edge_cross(a, b, c);
 if area == 0 {
@@ -436,44 +436,44 @@ if area == 0 {
 }
 
 if area < 0 {
-    swap(&mut vertex1, &mut vertex2);
+    swap(&mut vertex_1, &mut vertex_2);
     area = -area;
 }
 
-// weight0 uses vertex1 -> vertex2
-let (step_x0, step_y0) = (vertex2.y - vertex1.y, vertex1.x - vertex2.x);
-// weight1 uses vertex2 -> vertex0
-let (step_x1, step_y1) = (vertex0.y - vertex2.y, vertex2.x - vertex0.x);
-// weight2 uses vertex0 -> vertex1
-let (step_x2, step_y2) = (vertex1.y - vertex0.y, vertex0.x - vertex1.x);
+// weight_0 uses vertex_1 -> vertex_2
+let (step_x0, step_y0) = (vertex_2.y - vertex_1.y, vertex_1.x - vertex_2.x);
+// weight_1 uses vertex_2 -> vertex_0
+let (step_x1, step_y1) = (vertex_0.y - vertex_2.y, vertex_2.x - vertex_0.x);
+// weight_2 uses vertex_0 -> vertex_1
+let (step_x2, step_y2) = (vertex_1.y - vertex_0.y, vertex_0.x - vertex_1.x);
 
 // once per triangle: full formula at the first pixel (top-left of the box)
 let start = Vertex { x: min_x, y: min_y };
-let mut row0 = edge_cross(vertex1, vertex2, start);
-let mut row1 = edge_cross(vertex2, vertex0, start);
-let mut row2 = edge_cross(vertex0, vertex1, start);
+let mut row0 = edge_cross(vertex_1, vertex_2, start);
+let mut row1 = edge_cross(vertex_2, vertex_0, start);
+let mut row2 = edge_cross(vertex_0, vertex_1, start);
 
 for y in min_y..=max_y {
     // start this row
-    let (mut weight0, mut weight1, mut weight2) = (row0, row1, row2);
+    let (mut weight_0, mut weight_1, mut weight_2) = (row0, row1, row2);
 
     for x in min_x..=max_x {
-        if weight0 >= 0 && weight1 >= 0 && weight2 >= 0 {
+        if weight_0 >= 0 && weight_1 >= 0 && weight_2 >= 0 {
             // no z, no zBuffer check
             // final_color: flat color (texture uv), or blend the 3 corner colors (9.4.5; gouraud)
             framebuffer[(y * width + x) as usize] = final_color;
         }
 
         // move one pixel right
-        weight0 += step_x0;
-        weight1 += step_x1;
-        weight2 += step_x2;
+        weight_0 += step_x0;
+        weight_1 += step_x1;
+        weight_2 += step_x2;
     }
 
     // move one row down
-    row0 += step_y0;
-    row1 += step_y1;
-    row2 += step_y2;
+    row_0 += step_y0;
+    row_1 += step_y1;
+    row_2 += step_y2;
 }
 ```
 
@@ -486,7 +486,7 @@ for y in min_y..=max_y {
 
 hence
 
-step_x0 = vertex2.y - vertex1.y;
+step_x0 = vertex_2.y - vertex_1.y;
 
 same with step_y0
 (p.x - v1.x) * (v2.y - v1.y)  -  (p.y - v1.y) * (v2.x - v1.x)
@@ -496,8 +496,8 @@ same with step_y0
 
 hence
 
-step_y0 = -(vertex2.x - vertex1.x)
-        = vertex1.x - vertex2.x
+step_y0 = -(vertex_2.x - vertex_1.x)
+        = vertex_1.x - vertex_2.x
 ```
 
 ### Step 3 - Write the Pixel to VRAM
@@ -538,7 +538,7 @@ A---------B
 - Each vertex is associated with a color, the color of the pixel is determined by a weighted average where the closer the pixel is to a vertex the greater its color contribution:
 
 $$
-area = (vertex2.x - vertex0.x) * (vertex1.y - vertex0.y) - (vertex2.y - vertex0.y) * (vertex1.x - vertex0.x)
+area = (vertex_2.x - vertex_0.x) * (vertex_1.y - vertex_0.y) - (vertex_2.y - vertex_0.y) * (vertex_1.x - vertex_0.x)
 $$
 
 ### Gouraud Shading
@@ -547,9 +547,9 @@ $$
 
 $$
 \begin{aligned}
-R &= \frac{weight0 R_A + weight1 R_B + weight2 R_C}{area} \\
-G &= \frac{weight0 G_A + weight1 G_B + weight2 G_C}{area} \\
-B &= \frac{weight0 B_A + weight1 B_B + weight2 B_C}{area}
+R &= \frac{weight_0 R_A + weight_1 R_B + weight_2 R_C}{area} \\
+G &= \frac{weight_0 G_A + weight_1 G_B + weight_2 G_C}{area} \\
+B &= \frac{weight_0 B_A + weight_1 B_B + weight_2 B_C}{area}
 \end{aligned}
 $$
 
@@ -583,16 +583,16 @@ Then point P only receives contributions from from vertices B and C.
 
 $$
 \begin{aligned}
-U &= \frac{weight0 U_A + weight1 U_B + weight2 U_C}{area} \\
-V &= \frac{weight0 V_A + weight1 V_B + weight2 V_C}{area}
+U &= \frac{weight_0 U_A + weight_1 U_B + weight_2 U_C}{area} \\
+V &= \frac{weight_0 V_A + weight_1 V_B + weight_2 V_C}{area}
 \end{aligned}
 $$
 
 Texture (UV) example
 ```Rust
-let vertex0_uv = (0, 0);
-let vertex1_uv = (50, 0);
-let vertex2_uv = (0, 50);
+let vertex_0_uv = (0, 0);
+let vertex_1_uv = (50, 0);
+let vertex_2_uv = (0, 50);
 
 // assume the after computing the weighted average from the equation above
 let weighted_average = (10, 10);
