@@ -449,13 +449,13 @@ let (step_x2, step_y2) = (vertex_1.y - vertex_0.y, vertex_0.x - vertex_1.x);
 
 // once per triangle: full formula at the first pixel (top-left of the box)
 let start = Vertex { x: min_x, y: min_y };
-let mut row0 = edge_cross(vertex_1, vertex_2, start);
-let mut row1 = edge_cross(vertex_2, vertex_0, start);
-let mut row2 = edge_cross(vertex_0, vertex_1, start);
+let mut row_0 = edge_cross(vertex_1, vertex_2, start);
+let mut row_1 = edge_cross(vertex_2, vertex_0, start);
+let mut row_2 = edge_cross(vertex_0, vertex_1, start);
 
 for y in min_y..=max_y {
     // start this row
-    let (mut weight_0, mut weight_1, mut weight_2) = (row0, row1, row2);
+    let (mut weight_0, mut weight_1, mut weight_2) = (row_0, row_1, row_2);
 
     for x in min_x..=max_x {
         if weight_0 >= 0 && weight_1 >= 0 && weight_2 >= 0 {
