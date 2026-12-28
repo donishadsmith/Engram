@@ -7,6 +7,7 @@ use shared::{
 
 use crate::components::psx::PSX_CLOCK_SPEED;
 
+pub mod constants;
 /*
 https://jsgroth.dev/blog/posts/ps1-bare-minimum-gpu/
 
@@ -125,9 +126,16 @@ struct CommandBuffer {
 #[derive(PartialEq, Clone, Copy, Deserialize, Serialize)]
 enum Gp0State {
     Idle,
-    RecievingCommand(CommandBuffer),
-    RecievingPolyline,
-    RecievingVramData,
+    ReceivingCommand(CommandBuffer),
+    ReceivingPolyline {
+        gouraud_shading: bool,
+        color: u32,
+        last_vertex: u32,
+        next_color: Option<u32>,
+    },
+    ReceivingVramData {
+        words_remaining: u32,
+    },
 }
 
 fn new_frame() -> Frame {
@@ -147,6 +155,90 @@ fn new_frame() -> Frame {
     }
 }
 
+#[derive(Clone, Copy)]
+struct Vertex {
+    x: i32,
+    y: i32,
+    color: u32,
+}
+
+fn edge(a: Vertex, b: Vertex, c: Vertex) -> i32 {
+    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+}
+
+fn get_command_length(word: u32) -> usize {
+    match word >> 29 {
+        1 => {
+            /*
+               GPU Render Polygon Commands
+               When the upper 3 bits of the first GP0 command are set to 1 (001), then the command can be decoded using the following bitfield:
+
+               0-7   R0     Polygon color       (or first vertex color if IIP=1, ignored if TGE=1)
+               8-15  G0     Polygon color       (or first vertex color if IIP=1, ignored if TGE=1)
+               16-23 B0     Polygon color       (or first vertex color if IIP=1, ignored if TGE=1)
+               24    TGE    Texture Color Mode  (0=Shaded/Modulated, 1=Raw)
+               25    ABE    Semi-transparency   (0=Off, 1=On) (if textured: texture bit15 must also be set)
+               26    TME    Texture Mapping     (0=Off, 1=On)
+               27    VTX    Vertex Count        (0=Triangle, 1=Quad)
+               28    IIP    Shading             (0=Flat, 1=Gouraud)
+               29-31 CODE   Command             (always 1 for polygons)
+
+               Color      xxBBGGRR               - optional, only present for gouraud shading
+               Vertex     YYYYXXXX               - required, two signed 16 bits values
+               UV         ClutVVUU or PageVVUU   - optional, only present for textured polygons
+            */
+            // triangle if 3 vs quad (4 sided polygon that can stretch, rotate, etc)
+            let vertices = 3 + word.get_bit(27);
+            // command (1) + number of corners (vertices) + one UV per corner if textured + one color per corner if
+            // gouraud, minus 1 since the first color is in word 0: 30 BB GG RR
+            (1 + vertices + vertices * word.get_bit(26) + (vertices - 1) * word.get_bit(28)) as usize
+        }
+        2 => {
+            /*
+               GPU Render Line Commands (upper 3 bits = 2)
+
+               0-23         Line color        (first vertex color if IIP=1)
+               25    ABE    Semi-transparency (0=Off, 1=On)
+               27    PLL    Line type         (0=Single, 1=Polyline)
+               28    IIP    Shading           (0=Flat, 1=Gouraud)
+
+               Color      xxBBGGRR            - only if gouraud
+               Vertex     YYYYXXXX            - always
+            */
+            // command + first color (1) + the two ends (2) + second color if gouraud
+            // polyline: this only covers the first segment, ReceivingPolyline handles the rest
+            (3 + word.get_bit(28)) as usize
+        }
+        3 => {
+            /*
+               GPU Render Rectangle Commands (upper 3 bits = 3)
+
+               0-23         Rectangle color    (ignored if TGE=1)
+               24    TGE    Texture color mode (0=Modulated, 1=Raw)
+               25    ABE    Semi-transparency  (0=Off, 1=On)
+               26    TME    Texture mapping    (0=Off, 1=On)
+               27-28 SIZ    Size               (0=Variable, 1=1x1, 2=8x8, 3=16x16)
+
+               Vertex       YYYYXXXX           - always, top-left corner
+               UV           ClutVVUU           - only if textured
+               Width+Height YsizXsiz           - only if variable size
+            */
+            let variable_size = word.get_bit_range(27..29) == 0;
+            // command + color (1) + top-left corner (1) + UV if textured + width and height if variable size
+            (2 + word.get_bit(26) + variable_size as u32) as usize
+        }
+        // vram to vram: command + source + destination + size
+        4 => 4,
+        // cpu to vram (5) and vram to cpu (6): command + position + size
+        // the pixels aren't counted, for 5 they go through ReceivingVramData
+        5 | 6 => 3,
+        // fill: command + color, top-left corner, size
+        _ if word >> 24 == 0x02 => 3,
+        // everything else is a single word: nop, clear cache, irq, E1-E6 settings
+        _ => 1,
+    }
+}
+
 #[derive(Deserialize, Serialize)]
 pub struct Gpu {
     pub stat: u32,
@@ -158,7 +250,11 @@ pub struct Gpu {
     pub horizontal_display: (u32, u32),
     pub vertical_display: (u32, u32),
     pub vram_display_area: (u32, u32),
+    drawing_area_start: (u32, u32),
+    drawing_area_end: (u32, u32),
     y_wrap: u32,
+    texture_window: u32,
+    drawing_offset: (i32, i32),
 }
 
 impl Gpu {
@@ -173,11 +269,63 @@ impl Gpu {
             horizontal_display: (512, 3072),
             vertical_display: (16, 256),
             vram_display_area: (0, 0),
-            y_wrap: 512,
+            drawing_area_start: (0, 0),
+            drawing_area_end: (0, 0),
+            y_wrap: 511,
+            texture_window: 0,
+            drawing_offset: (0, 0),
         }
     }
 
-    pub fn write_gp0(&mut self, word: u32) {}
+    pub fn write_gp0(&mut self, word: u32) {
+        self.command = match self.command {
+            Gp0State::Idle => {
+                let mut words = [0; 12];
+                words[0] = word;
+                self.advance(CommandBuffer {
+                    words,
+                    received: 1,
+                    expected: get_command_length(word),
+                })
+            }
+            Gp0State::ReceivingCommand(mut buffer) => {
+                buffer.words[buffer.received] = word;
+                buffer.received += 1;
+                self.advance(buffer)
+            }
+            Gp0State::ReceivingPolyline {
+                gouraud_shading,
+                color,
+                last_vertex,
+                next_color,
+            } => match next_color {
+                None if word & 0xF000F000 == 0x50005000 => Gp0State::Idle,
+                None if gouraud_shading => Gp0State::ReceivingPolyline {
+                    gouraud_shading,
+                    color,
+                    last_vertex,
+                    next_color: Some(word),
+                },
+                _ => {
+                    let new_color = next_color.unwrap_or(color);
+                    self.draw_line(last_vertex, color, word, new_color);
+                    Gp0State::ReceivingPolyline {
+                        gouraud_shading,
+                        color: new_color,
+                        last_vertex: word,
+                        next_color: None,
+                    }
+                }
+            },
+            Gp0State::ReceivingVramData { words_remaining } => {
+                self.write_vram_word(word);
+                match words_remaining - 1 {
+                    0 => Gp0State::Idle,
+                    words_remaining => Gp0State::ReceivingVramData { words_remaining },
+                }
+            }
+        }
+    }
 
     pub fn write_gp1(&mut self, word: u32) {
         let command = (word >> 24) & 0x3F; // GP1(40h..FFh) - N/A (Mirrors) Mirrors of GP1(00h..3Fh).
@@ -196,7 +344,7 @@ impl Gpu {
             0x09 => {
                 self.y_wrap = match parameters.is_set(0) {
                     true => 1023,
-                    false => 512,
+                    false => 511,
                 }
             }
             0x10..=0x1F => {}
@@ -303,5 +451,68 @@ impl Gpu {
         self.vram_display_area = (0, 0);
     }
 
-    fn execute(&mut self) {}
+    fn advance(&mut self, buffer: CommandBuffer) -> Gp0State {
+        if buffer.received < buffer.expected {
+            return Gp0State::ReceivingCommand(buffer);
+        }
+
+        let words = &buffer.words[..buffer.expected];
+        self.execute(words);
+
+        match words[0] >> 29 {
+            2 if words[0].is_set(27) => {
+                let gouraud_shading = words[0].is_set(28);
+                Gp0State::ReceivingPolyline {
+                    gouraud_shading,
+                    color: if gouraud_shading { words[2] } else { words[0] },
+                    last_vertex: words[buffer.expected - 1],
+                    next_color: None,
+                }
+            }
+            5 => {
+                let width = (words[2].get_bit_range(0..16).wrapping_sub(1) & 0x3FF) + 1;
+                let height = (words[2].get_bit_range(16..32).wrapping_sub(1) & 0x1FF) + 1;
+                Gp0State::ReceivingVramData {
+                    /* word:   [pixel 2][pixel 1]
+                                16 bits  16 bits
+                    */
+                    words_remaining: (width * height).div_ceil(2),
+                }
+            }
+            _ => Gp0State::Idle,
+        }
+    }
+
+    fn write_vram_word(&mut self, word: u32) {}
+
+    fn draw_line(&mut self, last_vertex: u32, color: u32, word: u32, new_color: u32) {}
+
+    fn execute(&mut self, words: &[u32]) {
+        let word = words[0];
+
+        match word >> 24 {
+            0x02 => {} // fill
+            0x1F => self.stat.set_bit(24),
+            0x20..=0x3F => {} // polygon
+            0x40..=0x5F => {} // line
+            0x60..=0x7F => {} // rectangle
+            0x80..=0x9F => {} // vram to vram
+            0xA0..=0xBF => {} // save destination and size for write_vram_word
+            0xC0..=0xDF => {} // vram to cpu
+            0xE1 => {
+                self.stat.set_bit_range_value(0..11, word.get_bit_range(0..11));
+                self.stat.set_bit_range_value(15..16, word.get_bit(11));
+            }
+            0xE2 => self.texture_window = word.get_bit_range(0..20),
+            0xE3 => self.drawing_area_start = (word.get_bit_range(0..10), word.get_bit_range(10..19)),
+            0xE4 => self.drawing_area_end = (word.get_bit_range(0..10), word.get_bit_range(10..19)),
+            0xE5 => {
+                let x = ((word << 21) as i32) >> 21;
+                let y = ((word << 10) as i32) >> 21;
+                self.drawing_offset = (x, y);
+            }
+            0xE6 => self.stat.set_bit_range_value(11..13, word.get_bit_range(0..2)),
+            _ => {}
+        }
+    }
 }
