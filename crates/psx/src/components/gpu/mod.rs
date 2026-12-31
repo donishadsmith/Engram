@@ -250,6 +250,7 @@ pub struct Gpu {
     pub horizontal_display: (u32, u32),
     pub vertical_display: (u32, u32),
     pub vram_display_area: (u32, u32),
+    pub gp0_read: u32,
     drawing_area_start: (u32, u32),
     drawing_area_end: (u32, u32),
     y_wrap: u32,
@@ -271,6 +272,7 @@ impl Gpu {
             vram_display_area: (0, 0),
             drawing_area_start: (0, 0),
             drawing_area_end: (0, 0),
+            gp0_read: 0,
             y_wrap: 511,
             texture_window: 0,
             drawing_offset: (0, 0),
@@ -347,7 +349,20 @@ impl Gpu {
                     false => 511,
                 }
             }
-            0x10..=0x1F => {}
+            0x10..=0x1F => {
+                self.gp0_read = match parameters & 0xF {
+                    0x02 => self.texture_window,
+                    0x03 => self.drawing_area_start.0 | (self.drawing_area_start.1 << 10),
+                    0x04 => self.drawing_area_end.0 | (self.drawing_area_end.1 << 10),
+                    0x05 => {
+                        (self.drawing_offset.0 as u32).get_bit_range(0..11)
+                            | (self.drawing_offset.1 as u32).get_bit_range(0..11) << 11
+                    }
+                    0x07 => 2,
+                    0x08 => 0,
+                    _ => self.gp0_read,
+                }
+            }
             _ => {}
         }
     }
@@ -449,6 +464,10 @@ impl Gpu {
         self.vertical_display = (16, 256);
         self.command = Gp0State::Idle;
         self.vram_display_area = (0, 0);
+        self.texture_window = 0;
+        self.drawing_area_start = (0, 0);
+        self.drawing_area_end = (0, 0);
+        self.drawing_offset = (0, 0);
     }
 
     fn advance(&mut self, buffer: CommandBuffer) -> Gp0State {
@@ -504,8 +523,8 @@ impl Gpu {
                 self.stat.set_bit_range_value(15..16, word.get_bit(11));
             }
             0xE2 => self.texture_window = word.get_bit_range(0..20),
-            0xE3 => self.drawing_area_start = (word.get_bit_range(0..10), word.get_bit_range(10..19)),
-            0xE4 => self.drawing_area_end = (word.get_bit_range(0..10), word.get_bit_range(10..19)),
+            0xE3 => self.drawing_area_start = (word.get_bit_range(0..10), word.get_bit_range(10..20)),
+            0xE4 => self.drawing_area_end = (word.get_bit_range(0..10), word.get_bit_range(10..20)),
             0xE5 => {
                 let x = ((word << 21) as i32) >> 21;
                 let y = ((word << 10) as i32) >> 21;

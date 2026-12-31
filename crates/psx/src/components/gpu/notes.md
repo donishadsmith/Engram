@@ -38,7 +38,7 @@ $$
 - One can compute the **signed area** of sub-triangles using the edge function, which is defined as (Pineda, 1988):
 
 $$
-E(x,y) = (x-X) dY- (y-Y) dX 
+E(x,y) = (x-X) dY- (y-Y) dX
 $$
 
 where:
@@ -68,7 +68,7 @@ AP = (p.x - a.x,  p.y - a.y); AB = (b.x - a.x,  b.y - a.y) so distance relative 
     let weight_1 = edge_cross(vertex_2, vertex_0, some_point); // vertex_1's weight
     let weight_2 = edge_cross(vertex_0, vertex_1, some_point); // vertex_2's weight
 
-    Also this is also essentially the area of a parallelogram, so this is 2x the area of triangle 
+    Also this is also essentially the area of a parallelogram, so this is 2x the area of triangle
 */
 fn edge_cross(a: Vertex, b: Vertex, p: Vertex) -> f32 {
     (p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)
@@ -221,7 +221,7 @@ Another perspective:
 
   P is on your LEFT           P is on your RIGHT
   result: -20                 result: +20
-                                          
+
   + + + + + /                   - - - - - /
   + + + + / -                   - - - - / +
   + + + / - -                   - - - / + +

@@ -285,6 +285,7 @@ impl Bus {
             0x1F801074..0x1F801078 => T::read(self.imask, address),
             0x1F801DAA => T::from_u32(self.spu.attr as u32),
             0x1F801DAE => T::from_u32(self.spu.statx as u32),
+            0x1F801810 => T::read(self.gpu.gp0_read, address),
             0x1F801814 => T::read(self.gpu.stat, address),
             0x1F801100 => T::from_u32(self.timers.timers[0].count),
             0x1F801104 => T::from_u32(self.timers.timers[0].mode),
